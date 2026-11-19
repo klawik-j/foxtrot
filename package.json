@@ -1,0 +1,33 @@
+{
+  "name": "el-vision",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @el/api",
+    "db:seed": "npm run db:seed -w @el/api",
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @el/api\" \"npm run dev -w @el/web\"",
+    "build": "npm run build -w @el/web && npm run build -w @el/api",
+    "start": "npm run start -w @el/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:reset": "npm run db:seed -w @el/api -- --reset"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "typescript": "~5.9.3"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}
