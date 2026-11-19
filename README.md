@@ -19,6 +19,8 @@ apps/api         Fastify REST API, migrations (apps/api/drizzle), seed
 apps/web         React SPA/PWA
 packages/shared  zod schemas, types, labels
 infra            Terraform (AWS), instance bootstrap, release installer
+infra/bootstrap  GitHub OIDC roles for CI (applied by hand)
+.github          plan (PR) and deploy (master) workflows
 scripts          deploy.sh
 ```
 
@@ -74,7 +76,7 @@ flowchart LR
 | Files | private S3 bucket, versioned, noncurrent versions expire after 30 days |
 | Edge | CloudFront default certificate, `PriceClass_100`, `/assets/*` cached, everything else pass-through |
 | Access | no SSH; SSM Session Manager / Run Command; IMDSv2 required |
-| IaC | Terraform in `infra/`, state in `s3://static-sites-terraform-state-<account>/foxtrot/terraform.tfstate` |
+| IaC | Terraform in `infra/` (+ `infra/bootstrap/` for CI roles), state in `s3://static-sites-terraform-state-<account>/foxtrot/` |
 
 ```bash
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -86,12 +88,33 @@ terraform -chdir=infra init \
   -backend-config="use_lockfile=true"
 terraform -chdir=infra apply           # infrastructure (first boot provisioning ~15 min)
 npm run deploy                         # build, upload, install via SSM (~20 s if lockfile unchanged)
+# normally both run in CI on merge to master (see CI/CD)
 SEED_PASSWORD=... npm run deploy       # additionally create the demo user
 terraform -chdir=infra output url
 ```
 
 Shell on the instance: `aws ssm start-session --target $(terraform -chdir=infra output -raw instance_id)`.
 Logs: `journalctl -u elvision`.
+
+### CI/CD
+
+```mermaid
+flowchart TD
+    pr["Pull request"] --> check["npm ci · typecheck · build"]
+    pr -->|"OIDC → foxtrot-gha-plan (read-only)"| plan["terraform plan"]
+    plan --> comment["Plan posted as PR comment"]
+    comment --> merge["Review + merge to master"]
+    merge -->|"OIDC → foxtrot-gha-deploy"| apply["terraform apply"]
+    apply --> release["scripts/deploy.sh → S3 + SSM"]
+    release --> invalidate["CloudFront invalidation"]
+```
+
+| Workflow | Trigger | Role |
+|---|---|---|
+| `.github/workflows/plan.yaml` | pull request | `foxtrot-gha-plan`: `ReadOnlyAccess` + state |
+| `.github/workflows/deploy.yaml` | push to `master`, manual | `foxtrot-gha-deploy`: scoped to `foxtrot-*` resources |
+
+No long-lived AWS keys; roles are created by [`infra/bootstrap`](infra/bootstrap/README.md). Repository variables: `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `AWS_REGION`, `TF_STATE_BUCKET`.
 
 ### Monthly cost (1 user, on-demand, eu-central-1)
 
@@ -156,4 +179,4 @@ Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, wait
 
 - Production auth (Cognito / OAuth), CSRF, rate limiting, upload validation.
 - Two-way Google Calendar sync, push notifications, offline mode.
-- CI/CD pipeline (deploys run from a workstation), budget alarm, custom domain.
+- Budget alarm, custom domain, required reviewer (GitHub Environment) before apply.
