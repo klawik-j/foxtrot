@@ -1,94 +1,101 @@
 # EL-VISION
 
-Aplikacja dla projektanta instalacji elektrycznych (BIURO), który jest też inspektorem nadzoru na budowach (INSPEKTOR).
-Działa w przeglądarce na iPhonie, iPadzie i Macu (PWA – „Dodaj do ekranu początkowego”), dane synchronizują się przez serwer.
+Web app (PWA) for an electrical installation designer working as a site inspector: office work, construction sites, visits, defects, invoices.
 
-> Status: **POC** – priorytetem są funkcje, nie bezpieczeństwo.
+Status: **POC** — functionality first, security not hardened. UI language: Polish.
 
-## Funkcje
+## Stack
 
-- **Ekran główny**: kafelki BIURO · INSPEKTOR · KALENDARZ · LISTY TO DO, „Dzisiaj”, „Zbliżające się terminy (7 dni)”, faktury do wystawienia / zaległe, „Czekam na…”.
-- **Biuro i budowy** (każda z własnym kolorem używanym w całej aplikacji):
-  - wiele list to do, terminy z oznaczeniami: *Za 2 dni / Jutro / Dzisiaj* (pomarańczowe), *Po terminie — X dni* (czerwone), *Bez terminu*,
-  - kalendarz (kliknięcie dnia → spotkanie / wizyta / zadanie z tą datą), notatki, „Czekam na…”, checklisty z szablonów, kontakty (kliknięcie numeru dzwoni).
-- **Budowa** dodatkowo: Wizyty i notatki, Na następną wizytę, Faktury, Dokumenty (linki z rewizjami), Dane budowy (adres + „Prowadź”, dojazd, dane do faktury, folder w chmurze).
-  - Statusy: Przyszła / W trakcie / Zakończona; „Zakończ i archiwizuj”, „Wznów budowę”, „Usuń do kosza”, przywracanie, usuwanie na zawsze.
-- **Wizyty**: „Wizyta teraz”, notatka z autozapisem (dyktowanie mikrofonem klawiatury iOS lub przyciskiem „Dyktuj”), zdjęcia (miniatury i podgląd generowane na serwerze, oryginał zachowany), **oznaczanie zdjęć** strzałką/kółkiem/pisakiem/tekstem (zapis kopii), checklisty wizyty, przygotowanie do wizyty, **raport PDF** (druk / „zapisz jako PDF”).
-- **Usterki**: status *Do poprawy → Do sprawdzenia → Zamknięta*, termin, osoba odpowiedzialna, lokalizacja (budynek / piętro / lokal / miejsce – zapamiętywane podpowiedzi), zdjęcia *przed* i *po*, **historia** (z powiązaniem do wizyty), „Dodaj do to do”.
-- **Faktury** (za nadzór): planowane → wystawione → opłacone, netto/VAT/brutto, plik PDF/zdjęcie, zaległości, sumy, **co miesiąc** (po wystawieniu planuje się kolejna).
-- **Kalendarz zbiorczy** z filtrami (biuro / budowy, terminy zadań), widok miesiąca i listy, nazwa budowy przy wpisach.
-- **Kalendarz Google**: subskrypcja ICS (Ustawienia → Kalendarz Google) + przycisk „Google Calendar” przy spotkaniu/wizycie.
-- **Szybkie dodawanie „+”** z każdego ekranu (przypisuje bieżącą budowę), **wyszukiwanie we wszystkim** (także archiwum), edycja (ołówek) wszystkiego, co wpisane ręcznie.
-
-## Technologia
-
-| Warstwa | Lokalnie | Docelowo na AWS |
+| Layer | Local | AWS target |
 |---|---|---|
-| Frontend | React 19 + Vite + Tailwind 4 (SPA/PWA) | S3 + CloudFront (lub serwowany przez API) |
-| API | Node.js + Fastify 5 + TypeScript | ECS Fargate / App Runner (kontener) lub Lambda |
-| Baza | PostgreSQL – wbudowany **PGlite** (zero konfiguracji) albo Postgres z `docker-compose` | RDS / Aurora PostgreSQL |
-| Pliki | dysk lokalny (`fs`) albo MinIO (S3) z `docker-compose` | S3 |
-| ORM / migracje | Drizzle ORM + drizzle-kit | to samo |
-
-Monorepo (npm workspaces):
+| Web | React 19, Vite, Tailwind 4, TanStack Query | S3 + CloudFront, or served by API |
+| API | Node.js, Fastify 5, TypeScript | ECS Fargate / App Runner / Lambda |
+| DB | PostgreSQL via PGlite (embedded) or docker-compose | RDS / Aurora PostgreSQL |
+| Files | local fs or MinIO (S3 API) | S3 |
+| ORM | Drizzle ORM + drizzle-kit | same |
 
 ```
-apps/api        – REST API (/api/*), migracje w apps/api/drizzle, seed z danymi demo
-apps/web        – aplikacja webowa
-packages/shared – wspólne schematy (zod), typy i etykiety
+apps/api         Fastify REST API, migrations (apps/api/drizzle), seed
+apps/web         React SPA/PWA
+packages/shared  zod schemas, types, labels
 ```
 
-## Uruchomienie lokalne
+## Run
 
-Wymagany Node.js ≥ 22.
+Requires Node.js ≥ 22.
 
 ```bash
 npm install
-cp .env.example .env        # domyślnie: PGlite + pliki na dysku, bez Dockera
-npm run db:seed             # dane demo (fikcyjne): demo@example.com / demo1234
-npm run dev                 # API :3001 + web :5173
+cp .env.example .env    # PGlite + fs storage, no Docker needed
+npm run db:seed         # fictional demo data: demo@example.com / demo1234
+npm run dev             # API :3001, web :5173
 ```
 
-Otwórz http://localhost:5173. Z telefonu w tej samej sieci: `http://<IP-komputera>:5173`.
+PGlite is single-process: run `db:seed` / `db:reset` with the API stopped.
 
-> PGlite to baza w jednym procesie – `db:seed` / `db:reset` uruchamiaj przy zatrzymanym API.
-> `npm run db:reset` – usuwa użytkownika demo i tworzy dane od nowa. Wszystkie dane demo są fikcyjne.
-
-### Wariant z Postgresem i MinIO (bliżej AWS)
+### Postgres + MinIO
 
 ```bash
-npm run infra:up            # docker compose: postgres:17 + minio (S3)
-# w .env:
+npm run infra:up        # postgres:17 + minio
+# .env:
 # DATABASE_URL=postgres://elvision:elvision@localhost:54329/elvision
 # STORAGE_DRIVER=s3
 npm run dev
 ```
 
-### Build produkcyjny (jeden proces)
+### Production build
 
 ```bash
-npm run build               # web -> apps/web/dist, api -> apps/api/dist (esbuild)
-npm start                   # API serwuje też aplikację webową na :3001
+npm run build           # apps/web/dist + apps/api/dist (esbuild)
+npm start               # single process, API serves the web app on :3001
 ```
 
-Migracje uruchamiają się automatycznie przy starcie API. Zmiana schematu: edytuj `apps/api/src/db/schema.ts`, potem `npm run db:generate -w @el/api`.
+Migrations run on API startup. Schema changes: edit `apps/api/src/db/schema.ts`, then `npm run db:generate -w @el/api`.
 
-## Model danych (skrót)
+## Scripts
 
-`users`, `sessions`, `scopes` (biuro = `kind: office`, budowy = `kind: site`), `task_lists`, `tasks`, `events`, `visits`, `defects`, `defect_events` (historia usterek), `waiting_items`, `checklist_templates`, `checklists`, `contacts`, `invoices`, `documents`, `notes`, `files`. Wszystkie rekordy mają `owner_id` – dane każdego użytkownika są oddzielne.
+| Script | Description |
+|---|---|
+| `dev` | API (tsx watch) + web (Vite) |
+| `build` / `start` | production build / run |
+| `typecheck` | tsc in all workspaces |
+| `db:migrate` / `db:seed` / `db:reset` | migrations / seed demo user / recreate demo user |
+| `infra:up` / `infra:down` | docker-compose Postgres + MinIO |
 
-## API (skrót)
+## Data model
 
-- `POST /api/auth/register|login|logout`, `GET|PATCH /api/auth/me`
-- `GET /api/data` – wszystkie dane zalogowanego użytkownika (aplikacja odświeża je co 30 s i po powrocie do karty)
-- `POST /api/:entity`, `PATCH /api/:entity/:id`, `DELETE /api/:entity/:id` – encje: `scopes, taskLists, tasks, events, visits, defects, defectEvents, waiting, checklistTemplates, checklists, contacts, invoices, documents, notes`
-- `POST /api/files` (multipart), `GET /api/files/:id/thumb|preview|original|download`, `PATCH|DELETE /api/files/:id`
-- `GET /api/calendar/:token.ics` – publiczna subskrypcja kalendarza
+`users`, `sessions`, `scopes` (`kind: office | site`), `task_lists`, `tasks`, `events`, `visits`, `defects`, `defect_events`, `waiting_items`, `checklist_templates`, `checklists`, `contacts`, `invoices`, `documents`, `notes`, `files`. All rows are scoped by `owner_id`.
 
-## Poza zakresem POC / następne kroki
+## API
 
-- Bezpieczeństwo produkcyjne (Cognito / logowanie Google, CSRF, limity, walidacja plików).
-- Pełna, dwukierunkowa synchronizacja z Google Calendar (OAuth) – teraz: subskrypcja ICS + dodawanie pojedynczych wpisów.
-- Powiadomienia push (Web Push / iOS) – teraz: kolorowe oznaczenia terminów w aplikacji.
-- Tryb offline (service worker + kolejka zmian).
-- Infrastruktura AWS (IaC), CI/CD, kopie zapasowe.
+| Method | Path | |
+|---|---|---|
+| POST | `/api/auth/register\|login\|logout` | cookie session |
+| GET, PATCH | `/api/auth/me` | |
+| GET | `/api/data` | full dataset of current user |
+| POST | `/api/:entity` | create |
+| PATCH, DELETE | `/api/:entity/:id` | update / delete |
+| POST | `/api/files` | multipart upload; images get preview + thumb |
+| GET | `/api/files/:id/thumb\|preview\|original\|download` | |
+| PATCH, DELETE | `/api/files/:id` | |
+| GET | `/api/calendar/:token.ics` | public ICS feed |
+| GET | `/api/health` | |
+
+Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, waiting, checklistTemplates, checklists, contacts, invoices, documents, notes`.
+
+## Features
+
+- Scopes: office + construction sites, per-scope color, status (planned / active / completed), archive, trash.
+- Tasks: multiple lists per scope, due dates with warn (≤2 days) / overdue highlighting.
+- Calendar: aggregated month/list view, scope filters, events, visits, task deadlines.
+- Visits: autosaved notes, photos (server-side thumbnails), photo annotation (saved as copy), checklists, printable report.
+- Defects: status workflow (to fix → to check → closed), location fields, before/after photos, history linked to visits.
+- Next-visit preparation, waiting-for items, reusable checklist templates, contacts, document revisions.
+- Invoices: planned → issued → paid, overdue detection, monthly recurrence.
+- Global search, quick add, ICS subscription (Google/Apple Calendar).
+
+## Not in scope (POC)
+
+- Production auth (Cognito / OAuth), CSRF, rate limiting, upload validation.
+- Two-way Google Calendar sync, push notifications, offline mode.
+- AWS IaC, CI/CD, backups.
