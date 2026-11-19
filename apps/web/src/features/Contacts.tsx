@@ -1,5 +1,5 @@
 import { Mail, Pencil, Phone, Plus, Users } from "lucide-react";
-import { Button, Card, EmptyState, IconButton } from "../components/ui";
+import { Button, Card, EmptyState, IconButton, buttonClass } from "../components/ui";
 import { useData } from "../lib/data";
 import { useForms } from "./forms";
 
@@ -10,40 +10,38 @@ export function ContactsSection({ scopeId }: { scopeId: string }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <Button size="sm" variant="primary" icon={<Plus size={16} />} onClick={() => forms.open({ kind: "contact", defaults: { scopeId } })}>
+        <Button size="sm" variant="primary" icon={<Plus size={20} aria-hidden />} onClick={() => forms.open({ kind: "contact", defaults: { scopeId } })}>
           Kontakt
         </Button>
       </div>
       {contacts.length === 0 && (
-        <EmptyState>
-          <Users className="mx-auto mb-2" /> Dodaj kierownika, wykonawcę, inwestora…
-        </EmptyState>
+        <EmptyState icon={<Users />}>Dodaj kierownika, wykonawcę, inwestora…</EmptyState>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {contacts.map((c) => (
           <Card key={c.id} className="flex flex-col gap-2 p-4">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{c.name}</div>
-                <div className="text-sm text-muted">{[c.role, c.company].filter(Boolean).join(" · ")}</div>
+                <h3 className="text-lg font-bold leading-tight">{c.name}</h3>
+                <div className="mt-0.5 text-base text-muted">{[c.role, c.company].filter(Boolean).join(", ")}</div>
               </div>
-              <IconButton label="Edytuj kontakt" onClick={() => forms.open({ kind: "contact", contact: c })}>
-                <Pencil size={16} />
+              <IconButton className="-mr-2 -mt-2" label={`Edytuj kontakt: ${c.name}`} onClick={() => forms.open({ kind: "contact", contact: c })}>
+                <Pencil size={18} aria-hidden />
               </IconButton>
             </div>
             <div className="flex flex-wrap gap-2">
               {c.phone && (
-                <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-green-500/15 px-3 text-sm font-medium text-green-300">
-                  <Phone size={16} /> {c.phone}
+                <a href={`tel:${c.phone.replace(/\s/g, "")}`} className={buttonClass({ size: "sm", className: "tabular-nums" })}>
+                  <Phone size={18} className="text-ok" aria-hidden /> {c.phone}
                 </a>
               )}
               {c.email && (
-                <a href={`mailto:${c.email}`} className="inline-flex h-10 min-w-0 items-center gap-2 rounded-xl bg-sky-500/15 px-3 text-sm font-medium text-sky-300">
-                  <Mail size={16} /> <span className="truncate">{c.email}</span>
+                <a href={`mailto:${c.email}`} className={buttonClass({ size: "sm", className: "min-w-0 max-w-full shrink" })}>
+                  <Mail size={18} className="shrink-0 text-info" aria-hidden /> <span className="truncate">{c.email}</span>
                 </a>
               )}
             </div>
-            {c.notes && <p className="text-sm text-muted">{c.notes}</p>}
+            {c.notes && <p className="text-base text-muted">{c.notes}</p>}
           </Card>
         ))}
       </div>

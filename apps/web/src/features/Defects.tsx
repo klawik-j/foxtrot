@@ -3,8 +3,8 @@ import { Camera, CheckCircle2, ListPlus, MapPin, MessageSquarePlus, Pencil, User
 import { useState } from "react";
 import { Link } from "react-router";
 import { defectStatusLabel, type Defect, type InputOf } from "@el/shared";
-import { Badge, Button, DictateButton, DueBadge, Field, Input, ListRow, Modal, ScopeTag, Select, Textarea } from "../components/ui";
-import { FormBody, FormFooter, Row, nn, useFormState } from "../components/formParts";
+import { Badge, Button, DictateButton, DueBadge, Field, Input, ListRow, Modal, ScopeTag, Select, Textarea, autoFocusDesktop, buttonClass } from "../components/ui";
+import { FormBody, FormFooter, Row, nn, useFormState, useTried } from "../components/formParts";
 import { PhotoGrid, UploadButton } from "../components/Files";
 import { uid } from "../lib/api";
 import { useData, useMutate } from "../lib/data";
@@ -13,7 +13,8 @@ import { defectLocation, defectLocationOptions, listsOf, scopeById } from "../li
 import { useForms } from "./forms";
 
 export const defectTone = { to_fix: "danger", to_check: "warn", closed: "ok" } as const;
-const statusColor = { to_fix: "#f87171", to_check: "#fb923c", closed: "#4ade80" } as const;
+const statusColor = { to_fix: "var(--color-status-fix)", to_check: "var(--color-status-check)", closed: "var(--color-status-closed)" } as const;
+const statusText = { to_fix: "text-danger", to_check: "text-warn", closed: "text-ok" } as const;
 
 export function DefectStatusBadge({ status }: { status: Defect["status"] }) {
   return <Badge tone={defectTone[status]}>{defectStatusLabel[status]}</Badge>;
@@ -31,7 +32,7 @@ export function DefectRow({ defect, contextVisitId, showScope, hideStatus }: { d
       muted={closed}
       stripe={showScope ? scope?.color : undefined}
       onClick={() => forms.open({ kind: "defectView", defectId: defect.id, contextVisitId })}
-      leading={<span className="h-3 w-3 shrink-0 rounded-full" style={{ background: statusColor[defect.status] }} title={defectStatusLabel[defect.status]} />}
+      leading={<span className="size-3.5 shrink-0 rounded-full ring-2 ring-surface" style={{ background: statusColor[defect.status] }} role="img" aria-label={defectStatusLabel[defect.status]} title={defectStatusLabel[defect.status]} />}
       title={<span className={clsx(closed && "line-through")}>{defect.title}</span>}
       meta={
         <>
@@ -39,13 +40,11 @@ export function DefectRow({ defect, contextVisitId, showScope, hideStatus }: { d
           {showScope ? (
             <ScopeTag scope={scope} />
           ) : hideStatus ? null : (
-            <span className="font-medium" style={{ color: statusColor[defect.status] }}>
-              {defectStatusLabel[defect.status]}
-            </span>
+            <span className={clsx("font-semibold", statusText[defect.status])}>{defectStatusLabel[defect.status]}</span>
           )}
           {loc && !showScope && (
             <span className="inline-flex min-w-0 max-w-full items-center gap-1">
-              <MapPin size={12} className="shrink-0" /> <span className="truncate">{loc}</span>
+              <MapPin size={14} className="shrink-0" aria-hidden /> <span className="truncate">{loc}</span>
             </span>
           )}
         </>
@@ -53,8 +52,8 @@ export function DefectRow({ defect, contextVisitId, showScope, hideStatus }: { d
       trailing={
         photos.length > 0 ? (
           <span className="relative shrink-0">
-            <img src={`/api/files/${photos[photos.length - 1].id}/thumb`} alt="" className="h-11 w-11 rounded-lg object-cover" />
-            {photos.length > 1 && <span className="absolute -bottom-1 -right-1 rounded-full bg-surface-3 px-1.5 text-[10px] font-semibold">{photos.length}</span>}
+            <img src={`/api/files/${photos[photos.length - 1].id}/thumb`} alt="" width={48} height={48} loading="lazy" className="size-12 rounded-control object-cover" />
+            {photos.length > 1 && <span className="absolute -bottom-1 -right-1 rounded-full border border-line bg-surface px-1.5 text-xs font-bold tabular-nums" aria-label={`${photos.length} zdjęć`}>{photos.length}</span>}
           </span>
         ) : undefined
       }
@@ -81,9 +80,10 @@ export function DefectForm({ defect, defaults, contextVisitId, onClose }: { defe
   });
   const [photos, setPhotos] = useState<File[]>([]);
   const valid = !!v.title.trim();
+  const [tried, attempt] = useTried();
 
   const save = async () => {
-    if (!valid) return;
+    if (!valid) return attempt();
     const data = {
       ...v,
       title: v.title.trim(),
@@ -107,7 +107,7 @@ export function DefectForm({ defect, defaults, contextVisitId, onClose }: { defe
 
   const loc = (k: "building" | "floor" | "unit" | "spot", label: string, ph: string) => (
     <Field label={label}>
-      <Input value={v[k]} onChange={(e) => set(k, e.target.value)} placeholder={ph} list={`loc-${k}`} />
+      <Input value={v[k]} onChange={(e) => set(k, e.target.value)} placeholder={ph} list={`loc-${k}`} autoComplete="off" />
       <datalist id={`loc-${k}`}>
         {opts[k].map((o) => (
           <option key={o} value={o} />
@@ -117,10 +117,10 @@ export function DefectForm({ defect, defaults, contextVisitId, onClose }: { defe
   );
 
   return (
-    <Modal open onClose={onClose} title={defect ? "Edytuj usterkę" : "Nowa usterka / poprawka"} footer={<FormFooter onCancel={onClose} onDelete={defect ? () => (m.remove("defects", defect.id), onClose()) : undefined} disabled={!valid} />}>
+    <Modal open onClose={onClose} title={defect ? "Edytuj usterkę" : "Nowa usterka / poprawka"} footer={<FormFooter onCancel={onClose} onDelete={defect ? () => (m.remove("defects", defect.id), onClose()) : undefined} />}>
       <FormBody onSubmit={save}>
-        <Field label="Co jest do poprawy?">
-          <Input autoFocus value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="np. Brak oznaczeń w rozdzielnicy" />
+        <Field label="Co jest do poprawy?" error={tried && !valid && "Opisz krótko usterkę"}>
+          <Input autoFocus={autoFocusDesktop} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="np. Brak oznaczeń w rozdzielnicy…" autoComplete="off" />
         </Field>
         <Field label="Opis">
           <Textarea value={v.description} onChange={(e) => set("description", e.target.value)} />
@@ -141,29 +141,30 @@ export function DefectForm({ defect, defaults, contextVisitId, onClose }: { defe
           </Field>
         </Row>
         <Field label="Osoba odpowiedzialna">
-          <Input value={v.responsible} onChange={(e) => set("responsible", e.target.value)} list="defect-people" placeholder="np. Wykonawca – kierownik robót" />
+          <Input value={v.responsible} onChange={(e) => set("responsible", e.target.value)} list="defect-people" placeholder="np. Wykonawca – kierownik robót…" autoComplete="off" />
           <datalist id="defect-people">
             {people.map((p) => (
               <option key={p} value={p} />
             ))}
           </datalist>
         </Field>
-        <div className="rounded-2xl border border-line p-3">
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">Lokalizacja (wypełnij potrzebne pola)</p>
-          <div className="grid grid-cols-3 gap-3">
+        <fieldset className="rounded-card border border-line p-4">
+          <legend className="px-1 text-sm font-semibold">Lokalizacja</legend>
+          <p className="mb-3 text-sm text-muted">Wypełnij tylko potrzebne pola.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {loc("building", "Budynek", "B")}
             {loc("floor", "Piętro", "2")}
-            {loc("unit", "Lokal", "14 – kuchnia")}
+            <div className="col-span-2 sm:col-span-1">{loc("unit", "Lokal", "14 – kuchnia")}</div>
           </div>
-          <div className="mt-3">{loc("spot", "Dokładne miejsce", "Ściana przy wejściu, gniazdo po lewej")}</div>
-        </div>
+          <div className="mt-3">{loc("spot", "Dokładne miejsce", "Ściana przy wejściu, gniazdo po lewej…")}</div>
+        </fieldset>
         {!defect && (
           <div className="flex flex-col gap-2">
-            <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm">
-              <Camera size={16} /> Dodaj zdjęcia
-              <input type="file" accept="image/*" multiple hidden onChange={(e) => setPhotos([...photos, ...Array.from(e.target.files ?? [])])} />
+            <label className={buttonClass({ className: "w-fit cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring" })}>
+              <Camera size={20} aria-hidden /> Dodaj zdjęcia
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => setPhotos([...photos, ...Array.from(e.target.files ?? [])])} />
             </label>
-            {photos.length > 0 && <p className="text-xs text-muted">Wybrano zdjęć: {photos.length} (zostaną wysłane po zapisaniu)</p>}
+            {photos.length > 0 && <p className="text-sm text-muted" role="status">Wybrano zdjęć: {photos.length} (zostaną wysłane po zapisaniu)</p>}
           </div>
         )}
       </FormBody>
@@ -212,15 +213,15 @@ export function DefectView({ defectId, contextVisitId, onClose }: { defectId: st
       }
       footer={
         <>
-          <Button icon={<Pencil size={16} />} onClick={() => forms.open({ kind: "defect", defect, contextVisitId })} className="mr-auto">
+          <Button icon={<Pencil size={18} aria-hidden />} onClick={() => forms.open({ kind: "defect", defect, contextVisitId })} className="mr-auto">
             Edytuj
           </Button>
           {linkedTask ? (
             <Badge tone="info" className="self-center">
-              <ListPlus size={13} /> W to do: {linkedTask.done ? "wykonane" : "otwarte"}
+              <ListPlus size={14} aria-hidden /> W to do: {linkedTask.done ? "wykonane" : "otwarte"}
             </Badge>
           ) : (
-            <Button icon={<ListPlus size={16} />} onClick={addTask}>
+            <Button icon={<ListPlus size={18} aria-hidden />} onClick={addTask}>
               Dodaj do to do
             </Button>
           )}
@@ -230,72 +231,79 @@ export function DefectView({ defectId, contextVisitId, onClose }: { defectId: st
         </>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <div>
-          <h3 className="text-xl font-semibold">{defect.title}</h3>
-          {defect.description && <p className="mt-1 whitespace-pre-wrap text-sm text-fg/85">{defect.description}</p>}
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-            <span style={{ color: scope?.color }}>{scope?.name}</span>
+          <h3 className="text-2xl font-bold leading-tight">{defect.title}</h3>
+          {defect.description && <p className="mt-2 whitespace-pre-wrap text-base">{defect.description}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted">
+            <ScopeTag scope={scope} variant="chip" />
             {loc && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin size={14} /> {loc}
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin size={16} aria-hidden /> {loc}
               </span>
             )}
             {defect.responsible && (
-              <span className="inline-flex items-center gap-1">
-                <User size={14} /> {defect.responsible}
+              <span className="inline-flex items-center gap-1.5">
+                <User size={16} aria-hidden /> {defect.responsible}
               </span>
             )}
             {defect.dueDate && defect.status !== "closed" && <DueBadge date={defect.dueDate} prefix="Poprawka: " />}
             {origin && (
-              <Link to={`/s/${defect.scopeId}/wizyty/${origin.id}`} onClick={onClose} className="underline-offset-2 hover:underline">
+              <Link to={`/s/${defect.scopeId}/wizyty/${origin.id}`} onClick={onClose} className="font-medium text-fg underline underline-offset-2">
                 z wizyty {fmtDate(origin.date)}
               </Link>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">Zmień status{contextVisitId ? " (zapisze się w historii tej wizyty)" : ""}</span>
-          <div className="grid grid-cols-3 gap-2">
+        <div className="flex flex-col gap-2.5">
+          <h4 className="text-base font-bold">
+            Zmień status{contextVisitId ? <span className="font-normal text-muted"> – zapisze się w historii tej wizyty</span> : ""}
+          </h4>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Status">
             {(["to_fix", "to_check", "closed"] as const).map((s) => (
               <button
                 key={s}
+                type="button"
+                aria-pressed={defect.status === s}
                 onClick={() => s !== defect.status && setStatus(s)}
-                className={clsx("flex h-12 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition", defect.status === s ? "border-transparent text-black" : "border-line bg-surface-2 text-muted hover:text-fg")}
+                className={clsx(
+                  "flex min-h-tap-lg items-center justify-center gap-1.5 rounded-control border px-1 text-center text-sm font-bold leading-tight transition-[background-color,border-color,color] duration-150",
+                  defect.status === s ? "border-transparent text-on-status" : "border-line bg-surface-2 text-fg hover:border-line-strong",
+                )}
                 style={defect.status === s ? { background: statusColor[s] } : undefined}
               >
-                {s === "closed" && <CheckCircle2 size={16} />}
+                {s === "closed" && <CheckCircle2 size={18} className="shrink-0" aria-hidden />}
                 {defectStatusLabel[s]}
               </button>
             ))}
           </div>
           <div className="flex gap-2">
-            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ustalenia / komentarz do historii" onKeyDown={(e) => e.key === "Enter" && addNote()} />
-            <Button icon={<MessageSquarePlus size={16} />} disabled={!note.trim()} onClick={addNote}>
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ustalenia / komentarz do historii…" aria-label="Komentarz do historii" autoComplete="off" enterKeyHint="send" onKeyDown={(e) => e.key === "Enter" && addNote()} />
+            <Button icon={<MessageSquarePlus size={18} aria-hidden />} disabled={!note.trim()} onClick={addNote}>
               Dodaj
             </Button>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex-1 text-xs font-medium uppercase tracking-wide text-muted">Zdjęcia przed i po</span>
+            <h4 className="flex-1 basis-full text-base font-bold sm:basis-auto">Zdjęcia przed i po</h4>
             <UploadButton meta={{ scopeId: defect.scopeId, defectId: defect.id, visitId: contextVisitId ?? defect.visitId, role: "before" }} label="Przed" />
             <UploadButton meta={{ scopeId: defect.scopeId, defectId: defect.id, visitId: contextVisitId ?? null, role: "after" }} label="Po poprawce" />
           </div>
           <PhotoGrid files={photos} emptyText="Brak zdjęć." />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">Historia</span>
-          <ol className="relative ml-2 border-l border-line">
+        <div className="flex flex-col gap-2.5">
+          <h4 className="text-base font-bold">Historia</h4>
+          <ol className="relative ml-2 border-l-2 border-line">
             {history.map((e) => {
               const v = d.visits.find((x) => x.id === e.visitId);
               return (
                 <li key={e.id} className="mb-3 ml-4">
-                  <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full" style={{ background: e.toStatus ? statusColor[e.toStatus] : "var(--color-muted)" }} />
-                  <div className="text-sm">
+                  <span className="absolute -left-[7px] mt-1.5 size-3 rounded-full ring-2 ring-surface" style={{ background: e.toStatus ? statusColor[e.toStatus] : "var(--color-muted)" }} aria-hidden />
+                  <div className="text-base">
                     {e.kind === "created" && <>Zgłoszona jako „{defectStatusLabel[e.toStatus ?? "to_fix"]}”</>}
                     {e.kind === "status" && (
                       <>
@@ -303,9 +311,9 @@ export function DefectView({ defectId, contextVisitId, onClose }: { defectId: st
                       </>
                     )}
                     {e.kind === "comment" && <>Komentarz</>}
-                    {e.note && <span className="text-fg/80"> — {e.note}</span>}
+                    {e.note && <span className="text-muted"> — {e.note}</span>}
                   </div>
-                  <div className="text-xs text-muted">
+                  <div className="text-sm text-muted">
                     {fmtDateTime(e.createdAt)}
                     {v && <> · wizyta {fmtDate(v.date)}</>}
                   </div>

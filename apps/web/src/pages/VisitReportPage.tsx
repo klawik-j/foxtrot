@@ -1,5 +1,6 @@
 import { ArrowLeft, Printer, Zap } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
+import { buttonClass } from "../components/ui";
 import { defectStatusLabel, visitStatusLabel } from "@el/shared";
 import { fileUrl } from "../lib/api";
 import { useData } from "../lib/data";
@@ -22,21 +23,24 @@ export function VisitReportPage() {
   const notesAtVisit = (defectId: string) => d.defectEvents.filter((e) => e.defectId === defectId && e.visitId === visit.id && e.note).map((e) => e.note);
 
   return (
-    <div className="min-h-dvh bg-neutral-200 print:bg-white">
-      <div className="no-print sticky top-0 z-10 flex items-center gap-2 bg-bg/95 px-4 py-3 text-fg backdrop-blur">
-        <Link to={`/s/${scope.id}/wizyty/${visit.id}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-fg">
-          <ArrowLeft size={16} /> Wróć do wizyty
-        </Link>
-        <span className="ml-auto hidden text-xs text-muted sm:block">Na iPhonie/iPadzie: Udostępnij → Drukuj → zapisz jako PDF</span>
-        <button onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-black">
-          <Printer size={16} /> Drukuj / zapisz PDF
-        </button>
+    <div className="min-h-dvh bg-surface-3 print:bg-white">
+      <div className="no-print sticky top-0 z-10 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)] text-fg backdrop-blur">
+        <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-2 px-4 py-2">
+          <Link to={`/s/${scope.id}/wizyty/${visit.id}`} className="-ml-1 inline-flex min-h-tap items-center gap-1.5 rounded-control px-1 text-base font-medium text-muted hover:text-fg">
+            <ArrowLeft size={20} aria-hidden /> Wróć do wizyty
+          </Link>
+          <button type="button" onClick={() => window.print()} className={buttonClass({ variant: "primary", size: "sm", className: "ml-auto" })}>
+            <Printer size={18} aria-hidden /> Drukuj / zapisz PDF
+          </button>
+          <p className="w-full pb-1 text-sm text-muted sm:text-right">Na iPhonie/iPadzie: Udostępnij → Drukuj → zapisz jako PDF</p>
+        </div>
       </div>
 
-      <article className="mx-auto my-6 max-w-[210mm] bg-white p-8 text-[13px] leading-relaxed text-neutral-900 shadow-xl print:my-0 print:max-w-none print:p-0 print:shadow-none">
+      {/* Paper document: intentionally fixed black-on-white (print), independent of the app theme. */}
+      <article className="mx-auto max-w-[210mm] bg-white p-5 text-[13px] leading-relaxed text-neutral-900 shadow-xl sm:my-6 sm:p-8 print:my-0 print:max-w-none print:p-0 print:shadow-none">
         <header className="flex items-start justify-between border-b-2 border-neutral-900 pb-3">
           <div className="flex items-center gap-2">
-            <Zap size={26} className="text-yellow-500" fill="currentColor" />
+            <Zap size={26} className="text-accent" fill="currentColor" aria-hidden />
             <div>
               <div className="text-xl font-extrabold tracking-tight">EL-VISION</div>
               <div className="text-[11px] text-neutral-500">Nadzór instalacji elektrycznych</div>
@@ -48,7 +52,7 @@ export function VisitReportPage() {
           </div>
         </header>
 
-        <section className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">
+        <section className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 print:grid-cols-2">
           <Row label="Budowa" value={scope.name} />
           <Row label="Adres" value={scope.address} />
           <Row label="Inwestor" value={scope.investor} />
@@ -66,7 +70,8 @@ export function VisitReportPage() {
         {defects.length === 0 ? (
           <p>Nie stwierdzono usterek.</p>
         ) : (
-          <table className="w-full border-collapse text-[12px]">
+          <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 print:overflow-visible">
+          <table className="w-full min-w-[34rem] border-collapse text-[12px] print:min-w-0">
             <thead>
               <tr className="bg-neutral-100 text-left">
                 <th className="border border-neutral-300 px-2 py-1">Nr</th>
@@ -103,18 +108,19 @@ export function VisitReportPage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
 
         {defects.some((x) => d.files.some((f) => f.defectId === x.id && f.mime.startsWith("image/"))) && (
           <>
             <H>Zdjęcia usterek</H>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 print:grid-cols-3">
               {defects.flatMap((x, i) =>
                 d.files
                   .filter((f) => f.defectId === x.id && f.mime.startsWith("image/"))
                   .map((f) => (
                     <figure key={f.id} className="break-inside-avoid">
-                      <img src={fileUrl(f.id, "preview")} alt="" className="aspect-[4/3] w-full rounded object-cover" />
+                      <img src={fileUrl(f.id, "preview")} alt={f.caption ?? `Usterka nr ${i + 1}`} width={f.width ?? 400} height={f.height ?? 300} loading="lazy" className="aspect-[4/3] h-auto w-full rounded object-cover" />
                       <figcaption className="mt-0.5 text-[11px] text-neutral-600">
                         Nr {i + 1} · {f.role === "after" ? "po poprawce" : f.role === "annotated" ? "oznaczone" : "przed"}
                         {f.caption ? ` – ${f.caption}` : ""}
@@ -132,7 +138,7 @@ export function VisitReportPage() {
             <div className="grid grid-cols-2 gap-3">
               {photos.map((f, i) => (
                 <figure key={f.id} className="break-inside-avoid">
-                  <img src={fileUrl(f.id, "preview")} alt="" className="aspect-[4/3] w-full rounded object-cover" />
+                  <img src={fileUrl(f.id, "preview")} alt={f.caption ?? `Fotografia ${i + 1}`} width={f.width ?? 400} height={f.height ?? 300} loading="lazy" className="aspect-[4/3] h-auto w-full rounded object-cover" />
                   <figcaption className="mt-0.5 text-[11px] text-neutral-600">
                     Fot. {i + 1}
                     {f.caption ? ` – ${f.caption}` : ""}
@@ -170,7 +176,7 @@ const H = ({ children }: { children: React.ReactNode }) => <h2 className="mb-2 m
 function Row({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="flex gap-2">
-      <span className="w-28 shrink-0 text-neutral-500">{label}:</span>
+      <span className="w-28 shrink-0 text-neutral-600">{label}:</span>
       <span className="font-medium">{value || "—"}</span>
     </div>
   );

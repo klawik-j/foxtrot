@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import { ChevronDown, ChevronRight, Clock, Plus } from "lucide-react";
+import { Clock, Plus } from "lucide-react";
 import { useState } from "react";
 import type { WaitingItem } from "@el/shared";
-import { Button, Checkbox, DueBadge, EmptyState, ListRow, ScopeTag } from "../components/ui";
+import { Button, Checkbox, DisclosureButton, DueBadge, EmptyState, ListRow, ScopeTag } from "../components/ui";
 import { useData, useMutate } from "../lib/data";
 import { scopeById } from "../lib/model";
 import { useForms } from "./forms";
@@ -19,8 +19,8 @@ export function WaitingRow({ item, showScope }: { item: WaitingItem; showScope?:
       onClick={() => forms.open({ kind: "waiting", item })}
       leading={<Checkbox checked={item.done} color={scope?.color} onChange={(v) => m.update("waiting", item.id, { done: v })} label="Otrzymane" />}
       title={
-        <span className={clsx(item.done && "text-muted line-through")}>
-          <Clock size={14} className="mr-1.5 inline -translate-y-px text-muted" />
+        <span className={clsx(item.done && "line-through")}>
+          <Clock size={16} className="mr-1.5 inline -translate-y-px text-muted" aria-hidden />
           {item.what}
         </span>
       }
@@ -43,25 +43,23 @@ export function WaitingSection({ scopeId }: { scopeId: string }) {
   const open = items.filter((w) => !w.done);
   const done = items.filter((w) => w.done);
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <p className="flex-1 text-sm text-muted">Sprawy zależne od innych – wiesz, komu się przypomnieć.</p>
-        <Button size="sm" variant="primary" icon={<Plus size={16} />} onClick={() => forms.open({ kind: "waiting", defaults: { scopeId } })}>
+    <div className="flex flex-col gap-2">
+      <div className="mb-1 flex items-center gap-3">
+        <p className="flex-1 text-base text-muted">Sprawy zależne od innych – wiesz, komu się przypomnieć.</p>
+        <Button size="sm" variant="primary" icon={<Plus size={20} aria-hidden />} onClick={() => forms.open({ kind: "waiting", defaults: { scopeId } })}>
           Dodaj
         </Button>
       </div>
       {open.length === 0 && (
-        <EmptyState>
-          <Clock className="mx-auto mb-2" /> Na nic nie czekasz.
-        </EmptyState>
+        <EmptyState icon={<Clock />}>Na nic nie czekasz.</EmptyState>
       )}
       {open.map((w) => (
         <WaitingRow key={w.id} item={w} />
       ))}
       {done.length > 0 && (
-        <button className="flex items-center gap-1 self-start text-sm text-muted hover:text-fg" onClick={() => setShowDone(!showDone)}>
-          {showDone ? <ChevronDown size={16} /> : <ChevronRight size={16} />} Załatwione ({done.length})
-        </button>
+        <DisclosureButton open={showDone} onToggle={() => setShowDone(!showDone)}>
+          Załatwione ({done.length})
+        </DisclosureButton>
       )}
       {showDone && done.map((w) => <WaitingRow key={w.id} item={w} />)}
     </div>

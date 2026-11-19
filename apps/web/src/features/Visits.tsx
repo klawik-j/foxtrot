@@ -3,7 +3,7 @@ import { Camera, CalendarPlus, HardHat, Plus, Wrench, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { visitStatusLabel, type Visit } from "@el/shared";
-import { Badge, Button, Card, Chips, EmptyState, Input, Section, ShowMore } from "../components/ui";
+import { Badge, Button, Card, Chips, EmptyState, Input, Section, ShowMore, buttonClass } from "../components/ui";
 import { uid } from "../lib/api";
 import { useData, useMutate } from "../lib/data";
 import { daysUntil, fmtDateLong, fmtDayShort, today } from "../lib/dates";
@@ -16,20 +16,19 @@ import { useForms } from "./forms";
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const d = useData();
-  const nav = useNavigate();
   const photos = d.files.filter((f) => f.visitId === visit.id && f.mime.startsWith("image/")).length;
   const defects = d.defects.filter((x) => x.visitId === visit.id).length;
   const n = daysUntil(visit.date);
   return (
-    <Card onClick={() => nav(`/s/${visit.scopeId}/wizyty/${visit.id}`)} className="flex items-center gap-3 rounded-xl p-2.5">
-      <div className={clsx("flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl", visit.status === "planned" ? "bg-accent/15 text-accent" : "bg-surface-2 text-muted")}>
-        <span className="text-lg font-bold leading-none">{Number(visit.date.slice(8, 10))}</span>
-        <span className="text-[10px] uppercase">{fmtDayShort(visit.date).split(" ")[2]}</span>
+    <Card to={`/s/${visit.scopeId}/wizyty/${visit.id}`} className="flex min-h-16 items-center gap-3 p-3">
+      <div className={clsx("flex size-12 shrink-0 flex-col items-center justify-center rounded-control", visit.status === "planned" ? "bg-accent text-on-accent" : "bg-surface-3 text-fg")} aria-hidden>
+        <span className="text-xl font-bold leading-none tabular-nums">{Number(visit.date.slice(8, 10))}</span>
+        <span className="text-xs font-semibold">{fmtDayShort(visit.date).split(" ")[2]}</span>
       </div>
       <div className="min-w-0 flex-1">
-        <div className={clsx("truncate font-medium", visit.status === "cancelled" && "text-muted line-through")}>{visit.title}</div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span className="capitalize">{fmtDayShort(visit.date)}</span>
+        <div className={clsx("truncate text-base font-semibold", visit.status === "cancelled" && "text-muted line-through")}>{visit.title}</div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">
+          <span className="first-letter:uppercase">{fmtDayShort(visit.date)}</span>
           {visit.time && <span>{visit.time}</span>}
           {visit.status === "planned" ? (
             <Badge tone={n <= 2 ? "warn" : "info"}>{n === 0 ? "Dzisiaj" : n === 1 ? "Jutro" : n < 0 ? "Zaplanowana (minęła)" : `za ${n} dni`}</Badge>
@@ -38,12 +37,12 @@ export function VisitCard({ visit }: { visit: Visit }) {
           )}
           {photos > 0 && (
             <span className="inline-flex items-center gap-1">
-              <Camera size={12} /> {photos}
+              <Camera size={14} aria-label="zdjęcia" /> {photos}
             </span>
           )}
           {defects > 0 && (
             <span className="inline-flex items-center gap-1">
-              <Wrench size={12} /> {defects}
+              <Wrench size={14} aria-label="usterki" /> {defects}
             </span>
           )}
         </div>
@@ -76,13 +75,13 @@ export function VisitsSection({ scopeId }: { scopeId: string }) {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="primary" icon={<Zap size={16} />} onClick={() => startNow(scopeId)}>
+        <Button variant="primary" className="flex-1 basis-full sm:flex-none sm:basis-auto" icon={<Zap size={20} aria-hidden />} onClick={() => startNow(scopeId)}>
           Wizyta teraz
         </Button>
-        <Button size="sm" icon={<CalendarPlus size={16} />} onClick={() => forms.open({ kind: "visit", defaults: { scopeId } })}>
+        <Button className="flex-1 sm:flex-none" icon={<CalendarPlus size={20} aria-hidden />} onClick={() => forms.open({ kind: "visit", defaults: { scopeId } })}>
           Zaplanuj
         </Button>
-        <Button size="sm" icon={<Wrench size={16} />} onClick={() => forms.open({ kind: "defect", defaults: { scopeId } })}>
+        <Button className="flex-1 sm:flex-none" icon={<Wrench size={20} aria-hidden />} onClick={() => forms.open({ kind: "defect", defaults: { scopeId } })}>
           Usterka
         </Button>
       </div>
@@ -90,6 +89,7 @@ export function VisitsSection({ scopeId }: { scopeId: string }) {
       <Section title={`Niezamknięte usterki (${allOpen.length})`}>
         {allOpen.length > 4 && (
           <Chips
+            label="Filtr usterek"
             value={filter}
             onChange={setFilter}
             options={[
@@ -99,7 +99,7 @@ export function VisitsSection({ scopeId }: { scopeId: string }) {
             ]}
           />
         )}
-        {defects.length === 0 ? <p className="text-sm text-muted">Brak otwartych usterek.</p> : <ShowMore items={defects.map((x) => <DefectRow key={x.id} defect={x} />)} />}
+        {defects.length === 0 ? <p className="text-base text-muted">Brak otwartych usterek.</p> : <ShowMore items={defects.map((x) => <DefectRow key={x.id} defect={x} />)} />}
       </Section>
 
       {upcoming.length > 0 && (
@@ -112,9 +112,7 @@ export function VisitsSection({ scopeId }: { scopeId: string }) {
 
       <Section title="Historia wizyt">
         {past.length === 0 ? (
-          <EmptyState>
-            <HardHat className="mx-auto mb-2" /> Brak wizyt. „Wizyta teraz” otwiera notatkę z dzisiejszą datą.
-          </EmptyState>
+          <EmptyState icon={<HardHat />}>Brak wizyt. „Wizyta teraz” otwiera notatkę z dzisiejszą datą.</EmptyState>
         ) : (
           <ShowMore items={past.map((v) => <VisitCard key={v.id} visit={v} />)} />
         )}
@@ -131,7 +129,6 @@ export function NextVisitSection({ scopeId }: { scopeId: string }) {
   const d = useData();
   const m = useMutate();
   const forms = useForms();
-  const nav = useNavigate();
   const [point, setPoint] = useState("");
   const next = nextVisitOf(d, scopeId);
   const prep = next ? visitPreparation(d, next) : { tasks: d.tasks.filter((t) => t.scopeId === scopeId && !t.done && t.nextVisit && !t.visitId), defects: openDefects(d, scopeId) };
@@ -149,19 +146,21 @@ export function NextVisitSection({ scopeId }: { scopeId: string }) {
   return (
     <div className="flex flex-col gap-6">
       {next ? (
-        <Card className="flex flex-wrap items-center gap-3 border-accent/40 bg-accent/5 p-4" onClick={() => nav(`/s/${scopeId}/wizyty/${next.id}`)}>
-          <HardHat className="text-accent" />
+        <Card to={`/s/${scopeId}/wizyty/${next.id}`} className="flex flex-wrap items-center gap-3 border-l-[6px] border-l-accent p-4">
+          <HardHat className="shrink-0 text-fg" aria-hidden />
           <div className="min-w-0 flex-1">
-            <div className="text-xs uppercase tracking-wide text-muted">Najbliższa wizyta</div>
-            <div className="text-lg font-semibold capitalize">
-              {fmtDateLong(next.date)} {next.time && `· ${next.time}`}
+            <div className="text-sm font-semibold text-muted">Najbliższa wizyta</div>
+            <div className="text-xl font-bold first-letter:uppercase">
+              {fmtDateLong(next.date)} {next.time && <span className="tabular-nums">· {next.time}</span>}
             </div>
-            <div className="text-sm text-muted">{next.title}</div>
+            <div className="text-base text-muted">{next.title}</div>
           </div>
-          <Button size="sm">Otwórz</Button>
+          <span className={buttonClass({ size: "sm" })} aria-hidden>
+            Otwórz
+          </span>
         </Card>
       ) : (
-        <EmptyState action={<Button icon={<CalendarPlus size={16} />} onClick={() => forms.open({ kind: "visit", defaults: { scopeId } })}>Zaplanuj wizytę</Button>}>
+        <EmptyState action={<Button icon={<CalendarPlus size={20} aria-hidden />} onClick={() => forms.open({ kind: "visit", defaults: { scopeId } })}>Zaplanuj wizytę</Button>}>
           Brak zaplanowanej wizyty. Lista poniżej przejdzie na najbliższą wizytę, gdy ją zaplanujesz w kalendarzu.
         </EmptyState>
       )}
@@ -174,8 +173,8 @@ export function NextVisitSection({ scopeId }: { scopeId: string }) {
             addPoint();
           }}
         >
-          <Input value={point} onChange={(e) => setPoint(e.target.value)} placeholder="Dodaj punkt na następną wizytę…" />
-          <Button type="submit" icon={<Plus size={18} />} disabled={!point.trim()} aria-label="Dodaj" />
+          <Input value={point} onChange={(e) => setPoint(e.target.value)} placeholder="Dodaj punkt na następną wizytę…" aria-label="Nowy punkt na następną wizytę" enterKeyHint="done" autoComplete="off" />
+          <Button type="submit" icon={<Plus size={20} aria-hidden />} disabled={!point.trim()} aria-label="Dodaj punkt" className="w-tap-lg px-0" />
         </form>
         {prep.tasks.map((t) => (
           <TaskRow key={t.id} task={t} showScope={false} inNextVisit />
@@ -183,11 +182,11 @@ export function NextVisitSection({ scopeId }: { scopeId: string }) {
       </Section>
 
       <Section title={`Do ponownego sprawdzenia (${toCheck.length})`}>
-        {toCheck.length === 0 ? <p className="text-sm text-muted">Nic do sprawdzenia.</p> : toCheck.map((x) => <DefectRow key={x.id} defect={x} contextVisitId={next?.id} hideStatus />)}
+        {toCheck.length === 0 ? <p className="text-base text-muted">Nic do sprawdzenia.</p> : toCheck.map((x) => <DefectRow key={x.id} defect={x} contextVisitId={next?.id} hideStatus />)}
       </Section>
 
       <Section title={`Otwarte poprawki (${toFix.length})`}>
-        {toFix.length === 0 ? <p className="text-sm text-muted">Brak otwartych poprawek.</p> : toFix.map((x) => <DefectRow key={x.id} defect={x} contextVisitId={next?.id} hideStatus />)}
+        {toFix.length === 0 ? <p className="text-base text-muted">Brak otwartych poprawek.</p> : toFix.map((x) => <DefectRow key={x.id} defect={x} contextVisitId={next?.id} hideStatus />)}
       </Section>
 
       {waiting.length > 0 && (

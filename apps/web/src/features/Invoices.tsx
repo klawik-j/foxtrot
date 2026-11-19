@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import { CheckCircle2, ChevronDown, ChevronRight, Paperclip, Plus, Repeat, Send } from "lucide-react";
+import { CheckCircle2, Paperclip, Plus, Repeat, Send } from "lucide-react";
 import { useState } from "react";
 import type { Invoice } from "@el/shared";
-import { Badge, Button, DueBadge, ListRow, ScopeTag, Section } from "../components/ui";
+import { Badge, Button, DisclosureButton, DueBadge, ListRow, ScopeTag, Section } from "../components/ui";
 import { useData, useMutate } from "../lib/data";
 import { addDaysISO, daysUntil, fmtDate, money, today } from "../lib/dates";
 import { invoiceOverdue } from "../lib/model";
@@ -22,21 +22,21 @@ export function InvoicesSection({ scopeId }: { scopeId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface py-3 text-center">
-        <Stat label="Do zapłaty" value={sum(issued)} className="text-orange-300" />
-        <Stat label="Zaległe" value={sum(overdue)} className={overdue.length ? "text-red-300" : "text-muted"} />
+      <div className="grid grid-cols-3 divide-x divide-line rounded-card border border-line bg-surface py-3 text-center shadow-raise">
+        <Stat label="Do zapłaty" value={sum(issued)} className="text-warn" />
+        <Stat label="Zaległe" value={sum(overdue)} className={overdue.length ? "text-danger" : "text-muted"} />
         <Stat label="Planowane" value={sum(planned)} />
       </div>
 
       <Section
         title={`Planowane (${planned.length})`}
         actions={
-          <Button size="sm" variant="primary" icon={<Plus size={16} />} onClick={() => forms.open({ kind: "invoice", defaults: { scopeId } })}>
+          <Button size="sm" variant="primary" icon={<Plus size={20} aria-hidden />} onClick={() => forms.open({ kind: "invoice", defaults: { scopeId } })}>
             Zaplanuj
           </Button>
         }
       >
-        {planned.length === 0 ? <p className="text-sm text-muted">Brak. Zaplanuj fakturę za nadzór – np. co miesiąc.</p> : planned.map((i) => <InvoiceRow key={i.id} invoice={i} />)}
+        {planned.length === 0 ? <p className="text-base text-muted">Brak. Zaplanuj fakturę za nadzór – np. co miesiąc.</p> : planned.map((i) => <InvoiceRow key={i.id} invoice={i} />)}
       </Section>
 
       {issued.length > 0 && (
@@ -50,9 +50,10 @@ export function InvoicesSection({ scopeId }: { scopeId: string }) {
       {paid.length > 0 && (
         <Section
           title={
-            <button className="flex items-center gap-1 uppercase hover:text-fg" onClick={() => setShowPaid(!showPaid)}>
-              {showPaid ? <ChevronDown size={14} /> : <ChevronRight size={14} />} Opłacone ({paid.length}) · {money(sum(paid))}
-            </button>
+            <DisclosureButton open={showPaid} onToggle={() => setShowPaid(!showPaid)}>
+              <span className="text-lg font-bold text-fg">Opłacone ({paid.length})</span>
+              <span className="tabular-nums">{money(sum(paid))}</span>
+            </DisclosureButton>
           }
         >
           {showPaid && paid.map((i) => <InvoiceRow key={i.id} invoice={i} />)}
@@ -65,8 +66,8 @@ export function InvoicesSection({ scopeId }: { scopeId: string }) {
 function Stat({ label, value, className }: { label: string; value: number; className?: string }) {
   return (
     <div className="px-2">
-      <div className="text-[11px] uppercase tracking-wide text-muted">{label}</div>
-      <div className={clsx("mt-0.5 text-sm font-bold tabular-nums sm:text-base", className)}>{money(value)}</div>
+      <div className="text-sm font-medium text-muted">{label}</div>
+      <div className={clsx("mt-0.5 text-base font-bold tabular-nums sm:text-lg", className)}>{money(value)}</div>
     </div>
   );
 }
@@ -101,13 +102,13 @@ export function InvoiceRow({ invoice: i, showScope }: { invoice: Invoice; showSc
           {i.status === "paid" && <span>opłacona {fmtDate(i.paidDate)}</span>}
           {showScope && <ScopeTag scope={scope} />}
           {i.number && i.description && <span>{i.description}</span>}
-          {i.recurring && <Repeat size={12} aria-label="co miesiąc" />}
-          {hasFile && <Paperclip size={12} aria-label="plik" />}
+          {i.recurring && <Repeat size={14} aria-label="co miesiąc" />}
+          {hasFile && <Paperclip size={14} aria-label="plik" />}
         </>
       }
       trailing={
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className="text-sm font-semibold tabular-nums">{money(i.amountGross)}</span>
+          <span className="text-base font-bold tabular-nums">{money(i.amountGross)}</span>
           {i.status !== "paid" && (
             <button
               onClick={(e) => {
@@ -115,9 +116,9 @@ export function InvoiceRow({ invoice: i, showScope }: { invoice: Invoice; showSc
                 if (i.status === "planned") issue();
                 else m.update("invoices", i.id, { status: "paid", paidDate: today() });
               }}
-              className="inline-flex h-7 items-center gap-1 rounded-lg bg-surface-3 px-2 text-xs font-medium hover:bg-line"
+              className="inline-flex min-h-tap items-center gap-1.5 rounded-control border border-line bg-surface-2 px-3 text-sm font-semibold hover:border-line-strong hover:bg-surface-3"
             >
-              {i.status === "planned" ? <Send size={12} /> : <CheckCircle2 size={12} />}
+              {i.status === "planned" ? <Send size={16} aria-hidden /> : <CheckCircle2 size={16} aria-hidden />}
               {i.status === "planned" ? "Wystaw" : "Opłacona"}
             </button>
           )}

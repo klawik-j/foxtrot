@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router";
 import type { Scope } from "@el/shared";
 import { palette } from "@el/shared";
-import { ColorPicker, Field, Input, Modal, Select, Textarea } from "../components/ui";
-import { FormBody, FormFooter, Row, nn, useFormState } from "../components/formParts";
+import { ColorPicker, Field, Input, Modal, Select, Textarea, autoFocusDesktop } from "../components/ui";
+import { FormBody, FormFooter, Row, nn, useFormState, useTried } from "../components/formParts";
 import { uid } from "../lib/api";
 import { useData, useMutate } from "../lib/data";
 
@@ -27,8 +27,9 @@ export function ScopeForm({ scope, onClose }: { scope?: Scope; onClose: () => vo
     endDate: scope?.endDate ?? "",
   });
   const valid = !!v.name.trim();
+  const [tried, attempt] = useTried();
   const save = () => {
-    if (!valid) return;
+    if (!valid) return attempt();
     const data = isOffice
       ? { name: v.name.trim(), color: v.color }
       : {
@@ -55,10 +56,10 @@ export function ScopeForm({ scope, onClose }: { scope?: Scope; onClose: () => vo
   };
 
   return (
-    <Modal open wide onClose={onClose} title={scope ? (isOffice ? "Edytuj biuro" : "Edytuj nazwę i dane budowy") : "Nowa budowa"} footer={<FormFooter onCancel={onClose} disabled={!valid} />}>
+    <Modal open wide onClose={onClose} title={scope ? (isOffice ? "Edytuj biuro" : "Edytuj nazwę i dane budowy") : "Nowa budowa"} footer={<FormFooter onCancel={onClose} />}>
       <FormBody onSubmit={save}>
-        <Field label={isOffice ? "Nazwa" : "Nazwa budowy"}>
-          <Input autoFocus value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="np. Osiedle Słoneczne" />
+        <Field label={isOffice ? "Nazwa" : "Nazwa budowy"} error={tried && !valid && "Wpisz nazwę"}>
+          <Input autoFocus={autoFocusDesktop} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="np. Osiedle Słoneczne…" autoComplete="off" />
         </Field>
         <Field label="Kolor (w kalendarzu, na listach i kafelkach)">
           <ColorPicker value={v.color} onChange={(c) => set("color", c)} />
@@ -74,7 +75,7 @@ export function ScopeForm({ scope, onClose }: { scope?: Scope; onClose: () => vo
                 </Select>
               </Field>
               <Field label="Adres budowy">
-                <Input value={v.address} onChange={(e) => set("address", e.target.value)} placeholder="ulica, miasto" />
+                <Input value={v.address} onChange={(e) => set("address", e.target.value)} placeholder="ulica, miasto…" autoComplete="off" />
               </Field>
             </Row>
             <Row>
@@ -90,17 +91,17 @@ export function ScopeForm({ scope, onClose }: { scope?: Scope; onClose: () => vo
             </Field>
             <Row>
               <Field label="Inwestor">
-                <Input value={v.investor} onChange={(e) => set("investor", e.target.value)} />
+                <Input value={v.investor} onChange={(e) => set("investor", e.target.value)} autoComplete="off" />
               </Field>
               <Field label="Wykonawca">
-                <Input value={v.contractor} onChange={(e) => set("contractor", e.target.value)} />
+                <Input value={v.contractor} onChange={(e) => set("contractor", e.target.value)} autoComplete="off" />
               </Field>
             </Row>
             <Field label="Dane do faktury (nabywca)" hint="Nazwa, adres, NIP – faktury tej budowy nie muszą ich powtarzać.">
               <Textarea value={v.clientDetails} onChange={(e) => set("clientDetails", e.target.value)} />
             </Field>
             <Field label="Folder z dokumentacją (link)" hint="iCloud Drive / Google Drive / OneDrive – duże pliki zostają tam.">
-              <Input type="url" value={v.docsUrl} onChange={(e) => set("docsUrl", e.target.value)} placeholder="https://" />
+              <Input type="url" inputMode="url" spellCheck={false} autoCapitalize="none" autoComplete="off" value={v.docsUrl} onChange={(e) => set("docsUrl", e.target.value)} placeholder="https://…" />
             </Field>
             <Field label="Opis / zakres nadzoru">
               <Textarea value={v.description} onChange={(e) => set("description", e.target.value)} />

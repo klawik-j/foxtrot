@@ -2,7 +2,7 @@ import { Archive, ArchiveRestore, FolderOpen, MapPin, Navigation, Pencil, Rotate
 import { useNavigate } from "react-router";
 import type { Scope } from "@el/shared";
 import { scopeStatusLabel } from "@el/shared";
-import { Badge, Button, Card } from "../components/ui";
+import { Badge, Button, Card, buttonClass } from "../components/ui";
 import { useMutate } from "../lib/data";
 import { fmtDate } from "../lib/dates";
 import { useForms } from "./forms";
@@ -14,8 +14,8 @@ function Info({ label, value }: { label: string; value?: string | null }) {
   if (!value) return null;
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className="mt-0.5 whitespace-pre-wrap">{value}</div>
+      <div className="text-sm font-semibold text-muted">{label}</div>
+      <div className="mt-0.5 whitespace-pre-wrap text-base">{value}</div>
     </div>
   );
 }
@@ -27,23 +27,23 @@ export function SiteDataSection({ scope }: { scope: Scope }) {
   const now = new Date().toISOString();
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4 p-4">
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-4 rounded-full" style={{ background: scope.color }} />
-          <span className="flex-1 text-lg font-semibold">{scope.name}</span>
+      <Card className="flex flex-col gap-5 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="size-4 rounded-full" style={{ background: scope.color }} aria-hidden />
+          <h3 className="min-w-0 flex-1 basis-[calc(100%-2rem)] text-xl font-bold sm:basis-0">{scope.name}</h3>
           <Badge>{scope.deletedAt ? "Kosz" : scopeStatusLabel[scope.status]}</Badge>
-          <Button size="sm" icon={<Pencil size={15} />} onClick={() => forms.open({ kind: "scope", scope })}>
+          <Button size="sm" icon={<Pencil size={18} aria-hidden />} onClick={() => forms.open({ kind: "scope", scope })}>
             Edytuj
           </Button>
         </div>
         {scope.address && (
           <div className="flex flex-wrap items-center gap-2">
-            <MapPin size={16} className="text-muted" />
-            <span className="flex-1">{scope.address}</span>
-            <a href={mapsUrl(scope.address)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-black">
-              <Navigation size={16} /> Prowadź
+            <MapPin size={18} className="shrink-0 text-muted" aria-hidden />
+            <span className="min-w-0 flex-1 basis-48 text-base font-medium">{scope.address}</span>
+            <a href={mapsUrl(scope.address)} target="_blank" rel="noreferrer" className={buttonClass({ variant: "primary", size: "sm" })}>
+              <Navigation size={18} aria-hidden /> Prowadź
             </a>
-            <a href={googleMapsUrl(scope.address)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-xl bg-surface-2 px-3 text-sm">
+            <a href={googleMapsUrl(scope.address)} target="_blank" rel="noreferrer" className={buttonClass({ size: "sm" })}>
               Google Maps
             </a>
           </div>
@@ -58,25 +58,25 @@ export function SiteDataSection({ scope }: { scope: Scope }) {
         <Info label="Dane do faktury" value={scope.clientDetails} />
         <Info label="Opis / zakres" value={scope.description} />
         {scope.docsUrl && (
-          <a href={scope.docsUrl} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-2 text-sm text-sky-300 hover:underline">
-            <FolderOpen size={16} /> Folder z dokumentacją
+          <a href={scope.docsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-tap w-fit items-center gap-2 text-base font-semibold text-info underline-offset-2 hover:underline">
+            <FolderOpen size={18} aria-hidden /> Folder z dokumentacją
           </a>
         )}
         {!scope.address && !scope.accessNotes && !scope.investor && (
-          <p className="text-sm text-muted">Uzupełnij adres, dojazd, inwestora i dane do faktury – przycisk „Edytuj”.</p>
+          <p className="text-base text-muted">Uzupełnij adres, dojazd, inwestora i dane do faktury – przycisk „Edytuj”.</p>
         )}
       </Card>
 
-      <Card className="flex flex-col gap-3 p-4">
-        <div className="text-sm font-semibold uppercase tracking-wider text-muted">Status budowy</div>
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <h3 className="text-lg font-bold">Status budowy</h3>
         {scope.deletedAt ? (
           <div className="flex flex-wrap gap-2">
-            <Button icon={<RotateCcw size={16} />} onClick={() => m.update("scopes", scope.id, { deletedAt: null })}>
+            <Button icon={<RotateCcw size={18} aria-hidden />} onClick={() => m.update("scopes", scope.id, { deletedAt: null })}>
               Przywróć z kosza
             </Button>
             <Button
               variant="danger"
-              icon={<Trash2 size={16} />}
+              icon={<Trash2 size={18} aria-hidden />}
               onClick={() => {
                 if (confirm(`Usunąć „${scope.name}” na zawsze razem z wizytami, zdjęciami i fakturami? Tego nie da się cofnąć.`)) {
                   m.remove("scopes", scope.id);
@@ -89,26 +89,26 @@ export function SiteDataSection({ scope }: { scope: Scope }) {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Status budowy">
               {(["planned", "active", "completed"] as const).map((s) => (
-                <Button key={s} variant={scope.status === s ? "primary" : "secondary"} onClick={() => m.update("scopes", scope.id, { status: s })}>
+                <Button key={s} size="sm" className="whitespace-nowrap px-1" aria-pressed={scope.status === s} variant={scope.status === s ? "primary" : "secondary"} onClick={() => m.update("scopes", scope.id, { status: s })}>
                   {scopeStatusLabel[s]}
                 </Button>
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
               {scope.status === "completed" ? (
-                <Button icon={<ArchiveRestore size={16} />} onClick={() => m.update("scopes", scope.id, { status: "active" })}>
+                <Button icon={<ArchiveRestore size={18} aria-hidden />} onClick={() => m.update("scopes", scope.id, { status: "active" })}>
                   Wznów budowę
                 </Button>
               ) : (
-                <Button icon={<Archive size={16} />} onClick={() => m.update("scopes", scope.id, { status: "completed" })}>
+                <Button icon={<Archive size={18} aria-hidden />} onClick={() => m.update("scopes", scope.id, { status: "completed" })}>
                   Zakończ i archiwizuj
                 </Button>
               )}
               <Button
                 variant="danger"
-                icon={<Trash2 size={16} />}
+                icon={<Trash2 size={18} aria-hidden />}
                 onClick={() => {
                   if (confirm(`Przenieść „${scope.name}” do kosza? Możesz ją później przywrócić.`)) {
                     m.update("scopes", scope.id, { deletedAt: now });
@@ -119,7 +119,7 @@ export function SiteDataSection({ scope }: { scope: Scope }) {
                 Usuń do kosza
               </Button>
             </div>
-            <p className="text-xs text-muted">Zakończone budowy znikają z codziennego widoku, ale historia wizyt, zdjęcia i faktury zostają w archiwum.</p>
+            <p className="text-sm text-muted">Zakończone budowy znikają z codziennego widoku, ale historia wizyt, zdjęcia i faktury zostają w archiwum.</p>
           </>
         )}
       </Card>

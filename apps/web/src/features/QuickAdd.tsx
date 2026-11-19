@@ -1,6 +1,6 @@
 import { AlertTriangle, CalendarPlus, Clock, HardHat, ListPlus, StickyNote } from "lucide-react";
 import { useState } from "react";
-import { Button, Field, Input, Modal, Select } from "../components/ui";
+import { Button, Field, Input, Modal, Select, autoFocusDesktop } from "../components/ui";
 import { ScopeSelect } from "../components/formParts";
 import { useData, useMutate } from "../lib/data";
 import { listsOf, officeOf, scopeById } from "../lib/model";
@@ -39,25 +39,31 @@ export function QuickAdd({ scopeId: initial, onClose, onPick }: { scopeId?: stri
           <ScopeSelect value={scopeId} onChange={setScopeId} />
         </Field>
         <form
-          className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-2/50 p-3"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface-2 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             addTask();
           }}
         >
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <ListPlus size={18} className="text-accent" /> Zadanie
-          </span>
-          <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Co trzeba zrobić?" />
-          <div className="grid grid-cols-2 gap-2">
-            <Select value={effectiveList} onChange={(e) => setListId(e.target.value)}>
-              {lists.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </Select>
-            <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Termin" />
+          <h3 className="flex items-center gap-2 text-base font-bold">
+            <ListPlus size={20} aria-hidden /> Zadanie
+          </h3>
+          <Field label="Co trzeba zrobić?">
+            <Input autoFocus={autoFocusDesktop} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="np. Zadzwonić do wykonawcy…" autoComplete="off" enterKeyHint="done" />
+          </Field>
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+            <Field label="Lista">
+              <Select value={effectiveList} onChange={(e) => setListId(e.target.value)}>
+                {lists.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Termin">
+              <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            </Field>
           </div>
           <Button type="submit" variant="primary" disabled={!title.trim()}>
             Dodaj zadanie
@@ -65,8 +71,13 @@ export function QuickAdd({ scopeId: initial, onClose, onPick }: { scopeId?: stri
         </form>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {tiles.map((t) => (
-            <button key={t.label} onClick={() => onPick(t.req)} className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface-2 px-3 py-4 text-sm font-medium transition hover:bg-surface-3">
-              <t.icon size={22} className="text-accent" />
+            <button
+              key={t.label}
+              type="button"
+              onClick={() => onPick(t.req)}
+              className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-card border border-line bg-surface px-3 py-3 text-base font-semibold transition-[background-color,border-color] duration-150 hover:border-line-strong hover:bg-surface-2"
+            >
+              <t.icon size={24} aria-hidden />
               {t.label}
             </button>
           ))}

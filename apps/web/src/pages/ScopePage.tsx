@@ -56,72 +56,107 @@ export function ScopePage() {
   const current = sections.find((s) => s.id === section);
   const base = `/s/${scope.id}`;
 
+  const sectionBody = (
+    <>
+      {current?.id === "zadania" && <ScopeTasks scopeId={scope.id} />}
+      {current?.id === "kalendarz" && <CalendarView scopeIds={[scope.id]} />}
+      {current?.id === "notatki" && <NotesSection scopeId={scope.id} />}
+      {current?.id === "czekam" && <WaitingSection scopeId={scope.id} />}
+      {current?.id === "checklisty" && <ChecklistsSection scopeId={scope.id} />}
+      {current?.id === "kontakty" && <ContactsSection scopeId={scope.id} />}
+      {current?.id === "wizyty" && <VisitsSection scopeId={scope.id} />}
+      {current?.id === "nastepna" && <NextVisitSection scopeId={scope.id} />}
+      {current?.id === "faktury" && <InvoicesSection scopeId={scope.id} />}
+      {current?.id === "dokumenty" && <DocumentsSection scopeId={scope.id} />}
+      {current?.id === "dane" && <SiteDataSection scope={scope} />}
+    </>
+  );
+  const canVisit = !isOffice && !scope.deletedAt && scope.status !== "completed";
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <div className="flex items-start gap-3">
-          <span className="mt-1 h-6 w-1.5 shrink-0 rounded-full" style={{ background: scope.color }} />
+          <span className="mt-1 h-9 w-1.5 shrink-0 rounded-full" style={{ background: scope.color }} aria-hidden />
           <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-0.5 text-xl font-bold leading-tight sm:text-3xl">
-              <span className="line-clamp-2">{isOffice ? "BIURO" : scope.name}</span>
-              <EditButton label={isOffice ? "Edytuj biuro" : "Edytuj nazwę i dane"} onClick={() => forms.open({ kind: "scope", scope })} />
-            </h1>
+            <div className="flex items-start gap-1">
+              <h1 className="line-clamp-3 min-w-0 text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">{isOffice ? "Biuro" : scope.name}</h1>
+              <EditButton className="-mt-1.5" label={isOffice ? "Edytuj biuro" : "Edytuj nazwę i dane"} onClick={() => forms.open({ kind: "scope", scope })} />
+            </div>
             {!isOffice && (
-              <div className="mt-0.5 flex min-w-0 items-center gap-2 text-sm text-muted">
-                <span className={clsx("shrink-0 whitespace-nowrap", scope.deletedAt ? "text-red-300" : scope.status === "active" ? "text-green-300" : undefined)}>
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted">
+                <span className={clsx("shrink-0 whitespace-nowrap font-semibold", scope.deletedAt ? "text-danger" : scope.status === "active" ? "text-ok" : undefined)}>
                   {scope.deletedAt ? "Kosz" : scopeStatusLabel[scope.status]}
                 </span>
                 {scope.address && (
-                  <a href={mapsUrl(scope.address)} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 hover:text-fg">
-                    · <span className="truncate">{scope.address}</span> <Navigation size={13} className="shrink-0 text-accent" />
+                  <a href={mapsUrl(scope.address)} target="_blank" rel="noreferrer" className="inline-flex min-h-tap min-w-0 items-center gap-1.5 hover:text-fg">
+                    <Navigation size={16} className="shrink-0 text-accent-ink" aria-hidden /> <span className="truncate underline-offset-2 hover:underline">{scope.address}</span>
                   </a>
                 )}
               </div>
             )}
           </div>
-          {!isOffice && !current && !scope.deletedAt && scope.status !== "completed" && (
-            <Button size="sm" variant="primary" icon={<Zap size={16} />} onClick={() => startNow(scope.id)}>
-              <span className="hidden sm:inline">Wizyta teraz</span>
-              <span className="sm:hidden">Wizyta</span>
+          {canVisit && !current && (
+            <Button variant="primary" className="max-sm:hidden" icon={<Zap size={20} aria-hidden />} onClick={() => startNow(scope.id)}>
+              Wizyta teraz
             </Button>
           )}
         </div>
+        {canVisit && !current && (
+          <Button variant="primary" className="w-full sm:hidden" icon={<Zap size={20} aria-hidden />} onClick={() => startNow(scope.id)}>
+            Wizyta teraz
+          </Button>
+        )}
         {scope.deletedAt && (
-          <div className="flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">
-            <Trash2 size={16} /> Ta budowa jest w koszu.
-            <Link className="underline" to={`${base}/dane`}>
+          <div role="status" className="flex flex-wrap items-center gap-2 rounded-card border border-danger/40 bg-danger/10 px-4 py-3 text-base text-danger">
+            <Trash2 size={18} aria-hidden /> Ta budowa jest w koszu.
+            <Link className="font-semibold underline underline-offset-2" to={`${base}/dane`}>
               Przywróć
             </Link>
           </div>
         )}
         {!scope.deletedAt && scope.status === "completed" && (
-          <div className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">
-            <Archive size={16} /> Budowa zakończona – w archiwum. Historia, zdjęcia i faktury są zachowane.
+          <div role="status" className="flex items-start gap-2 rounded-card border border-line bg-surface-2 px-4 py-3 text-base text-muted">
+            <Archive size={18} className="mt-0.5 shrink-0" aria-hidden /> Budowa zakończona – w archiwum. Historia, zdjęcia i faktury są zachowane.
           </div>
         )}
         {current && (
-          <Chips
-            value={current?.id ?? ""}
-            onChange={(id) => nav(id ? `${base}/${id}` : base)}
-            options={[{ value: "", label: "Przegląd" }, ...sections.map((s) => ({ value: s.id, label: s.label }))]}
-          />
+          <div className="lg:hidden">
+            <Chips
+              label="Sekcje"
+              value={current?.id ?? ""}
+              onChange={(id) => nav(id ? `${base}/${id}` : base)}
+              options={[{ value: "", label: "Przegląd" }, ...sections.map((s) => ({ value: s.id, label: s.label }))]}
+            />
+          </div>
         )}
       </div>
 
       {!current && <Overview scope={scope} sections={sections} />}
-      <div className={current?.id === "kalendarz" ? undefined : "w-full max-w-3xl"}>
-        {current?.id === "zadania" && <ScopeTasks scopeId={scope.id} />}
-        {current?.id === "kalendarz" && <CalendarView scopeIds={[scope.id]} />}
-        {current?.id === "notatki" && <NotesSection scopeId={scope.id} />}
-        {current?.id === "czekam" && <WaitingSection scopeId={scope.id} />}
-        {current?.id === "checklisty" && <ChecklistsSection scopeId={scope.id} />}
-        {current?.id === "kontakty" && <ContactsSection scopeId={scope.id} />}
-        {current?.id === "wizyty" && <VisitsSection scopeId={scope.id} />}
-        {current?.id === "nastepna" && <NextVisitSection scopeId={scope.id} />}
-        {current?.id === "faktury" && <InvoicesSection scopeId={scope.id} />}
-        {current?.id === "dokumenty" && <DocumentsSection scopeId={scope.id} />}
-        {current?.id === "dane" && <SiteDataSection scope={scope} />}
-      </div>
+      {current && (
+        <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-10">
+          <nav aria-label="Sekcje" className="sticky top-6 hidden flex-col gap-0.5 lg:flex">
+            <Link to={base} className="flex min-h-tap items-center gap-2.5 rounded-control px-3 text-sm font-semibold text-muted hover:bg-surface-3 hover:text-fg">
+              Przegląd
+            </Link>
+            {sections.map((s) => (
+              <Link
+                key={s.id}
+                to={`${base}/${s.id}`}
+                aria-current={current.id === s.id ? "page" : undefined}
+                className={clsx("flex min-h-tap items-center gap-2.5 rounded-control px-3 text-sm font-semibold", current.id === s.id ? "bg-fg text-bg" : "text-fg hover:bg-surface-3")}
+              >
+                <s.icon size={18} aria-hidden />
+                {s.label}
+              </Link>
+            ))}
+          </nav>
+          <div className={clsx("min-w-0", current.id !== "kalendarz" && "max-w-reading xl:max-w-4xl")}>
+            <h2 className="sr-only">{current.label}</h2>
+            {sectionBody}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -158,17 +193,19 @@ function Overview({ scope, sections }: { scope: Scope; sections: SectionDef[] })
     faktury: sum.invoicesOverdue > 0,
   };
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
       {sections.map((s) => (
         <Link
           key={s.id}
           to={`/s/${scope.id}/${s.id}`}
-          className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-3 transition hover:border-surface-3 hover:bg-surface-2/60"
+          className="relative flex min-h-16 items-center gap-3 overflow-hidden rounded-card border border-line bg-surface p-3.5 shadow-raise transition-[background-color,border-color] duration-150 hover:border-line-strong hover:bg-surface-2 sm:items-start sm:p-4"
         >
-          <s.icon size={22} className="shrink-0" style={{ color: scope.color }} />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-control" style={{ background: `color-mix(in srgb, ${scope.color} 20%, transparent)` }} aria-hidden>
+            <s.icon size={22} className="text-fg" />
+          </span>
           <div className="min-w-0">
-            <div className="text-sm font-bold leading-tight">{s.label}</div>
-            <div className={alert[s.id] ? "truncate text-xs font-medium text-red-300" : "truncate text-xs text-muted"}>{info[s.id]}</div>
+            <div className="text-base font-bold leading-tight">{s.label}</div>
+            <div className={alert[s.id] ? "mt-0.5 text-sm font-semibold text-danger" : "mt-0.5 text-sm text-muted"}>{info[s.id]}</div>
           </div>
         </Link>
       ))}
