@@ -19,7 +19,8 @@
     "build": "npm run build -w @el/web && npm run build -w @el/api",
     "start": "npm run start -w @el/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "db:reset": "npm run db:seed -w @el/api -- --reset"
+    "db:reset": "npm run db:seed -w @el/api -- --reset",
+    "deploy": "scripts/deploy.sh"
   },
   "devDependencies": {
     "concurrently": "^10.0.7",

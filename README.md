@@ -18,6 +18,8 @@ Status: **POC** — functionality first, security not hardened. UI language: Pol
 apps/api         Fastify REST API, migrations (apps/api/drizzle), seed
 apps/web         React SPA/PWA
 packages/shared  zod schemas, types, labels
+infra            Terraform (AWS), instance bootstrap, release installer
+scripts          deploy.sh
 ```
 
 ## Run
@@ -52,6 +54,61 @@ npm start               # single process, API serves the web app on :3001
 
 Migrations run on API startup. Schema changes: edit `apps/api/src/db/schema.ts`, then `npm run db:generate -w @el/api`.
 
+## Deployment (AWS)
+
+```mermaid
+flowchart LR
+    browser([Browser]) -- HTTPS --> cf[CloudFront]
+    cf -- "HTTP :3001<br/>(CloudFront prefix list only)" --> ec2["EC2 t4g.nano<br/>Node.js + PostgreSQL"]
+    ec2 --> ebs[("EBS gp3 data volume<br/>daily snapshots (DLM)")]
+    ec2 --> s3[("S3 files bucket")]
+    deploy[scripts/deploy.sh] -- release.tgz --> rel[("S3 releases bucket")]
+    deploy -- SSM Run Command --> ec2
+```
+
+| Component | Choice |
+|---|---|
+| Region | `eu-central-1`, default VPC |
+| Compute | EC2 `t4g.nano` (arm64, AL2023), 1 GiB swap, Elastic IP |
+| Database | PostgreSQL on a separate encrypted gp3 volume (`prevent_destroy`), 7 daily DLM snapshots |
+| Files | private S3 bucket, versioned, noncurrent versions expire after 30 days |
+| Edge | CloudFront default certificate, `PriceClass_100`, `/assets/*` cached, everything else pass-through |
+| Access | no SSH; SSM Session Manager / Run Command; IMDSv2 required |
+| IaC | Terraform in `infra/`, state in `s3://static-sites-terraform-state-<account>/foxtrot/terraform.tfstate` |
+
+```bash
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+terraform -chdir=infra init \
+  -backend-config="bucket=static-sites-terraform-state-${ACCOUNT_ID}" \
+  -backend-config="key=foxtrot/terraform.tfstate" \
+  -backend-config="region=eu-central-1" \
+  -backend-config="encrypt=true" \
+  -backend-config="use_lockfile=true"
+terraform -chdir=infra apply           # infrastructure (first boot provisioning ~15 min)
+npm run deploy                         # build, upload, install via SSM (~20 s if lockfile unchanged)
+SEED_PASSWORD=... npm run deploy       # additionally create the demo user
+terraform -chdir=infra output url
+```
+
+Shell on the instance: `aws ssm start-session --target $(terraform -chdir=infra output -raw instance_id)`.
+Logs: `journalctl -u elvision`.
+
+### Monthly cost (1 user, on-demand, eu-central-1)
+
+| Item | Basis | USD / month |
+|---|---|---|
+| EC2 `t4g.nano` | 730 h × $0.0048 | 3.50 |
+| Public IPv4 (Elastic IP) | 730 h × $0.005 | 3.65 |
+| EBS gp3 | 8 GiB root + 2 GiB data × $0.0952 | 0.95 |
+| EBS snapshots | 7 incremental, < 1 GiB × $0.054 | 0.05 |
+| S3 (photos, releases) | 1–5 GiB × $0.0245 + requests | 0.05–0.15 |
+| CloudFront | always-free tier (1 TB out, 10 M requests) | 0 |
+| Data transfer EC2 → CloudFront | free | 0 |
+| SSM, DLM, IAM | free | 0 |
+| **Total** | | **≈ 8.2–8.3** |
+
+Excludes VAT. A 1-year Savings Plan lowers EC2 to ~$2.2. The public IPv4 address is the largest item; a CloudFront VPC origin with a private instance would remove it, at the cost of VPC endpoints for outbound access.
+
 ## Scripts
 
 | Script | Description |
@@ -61,6 +118,7 @@ Migrations run on API startup. Schema changes: edit `apps/api/src/db/schema.ts`,
 | `typecheck` | tsc in all workspaces |
 | `db:migrate` / `db:seed` / `db:reset` | migrations / seed demo user / recreate demo user |
 | `infra:up` / `infra:down` | docker-compose Postgres + MinIO |
+| `deploy` | build and deploy to AWS (`scripts/deploy.sh`) |
 
 ## Data model
 
@@ -98,4 +156,4 @@ Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, wait
 
 - Production auth (Cognito / OAuth), CSRF, rate limiting, upload validation.
 - Two-way Google Calendar sync, push notifications, offline mode.
-- AWS IaC, CI/CD, backups.
+- CI/CD pipeline (deploys run from a workstation), budget alarm, custom domain.

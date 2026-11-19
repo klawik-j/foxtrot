@@ -19,7 +19,7 @@ async function createDb(): Promise<{ db: DB; migrate: () => Promise<void>; kind:
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
-    const client = postgres(url, { max: 10 });
+    const client = postgres(url, { max: Number(process.env.DB_POOL_MAX || 10) });
     const db = drizzle(client, { schema, casing: "snake_case" });
     return { db: db as unknown as DB, migrate: () => migrate(db, { migrationsFolder }), kind: "postgres" };
   }

@@ -26,6 +26,10 @@ const publicColumns = {
   height: files.height,
 };
 
+// Keep image processing lean: the production instance has 512 MiB RAM.
+sharp.concurrency(1);
+sharp.cache(false);
+
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 async function removeStored(row: { storageKey: string; previewKey: string | null; thumbKey: string | null }) {
