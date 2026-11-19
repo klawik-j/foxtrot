@@ -1,5 +1,5 @@
 import type { InputOf, Invoice } from "@el/shared";
-import { Field, Input, Modal, Select, Textarea } from "../components/ui";
+import { Field, Input, Modal, ScopeTag, Select, Textarea } from "../components/ui";
 import { FormBody, FormFooter, Row, ToggleRow, nn, useFormState } from "../components/formParts";
 import { AttachmentList, AttachIcon, UploadButton } from "../components/Files";
 import { useData, useMutate } from "../lib/data";
@@ -78,8 +78,8 @@ export function InvoiceForm({ invoice, defaults, onClose }: { invoice?: Invoice;
       footer={<FormFooter onCancel={onClose} onDelete={invoice ? () => (m.remove("invoices", invoice.id), onClose()) : undefined} />}
     >
       <FormBody onSubmit={save}>
-        <p className="-mt-1 text-sm text-muted">
-          Budowa: <span style={{ color: scope?.color }}>{scope?.name}</span>
+        <p className="-mt-1 flex items-center gap-2 text-base text-muted">
+          Budowa: <ScopeTag scope={scope} variant="chip" />
         </p>
         <Row>
           <Field label="Status">
@@ -90,18 +90,18 @@ export function InvoiceForm({ invoice, defaults, onClose }: { invoice?: Invoice;
             </Select>
           </Field>
           <Field label="Za co">
-            <Input value={v.description} onChange={(e) => set("description", e.target.value)} placeholder="np. Nadzór – listopad" />
+            <Input value={v.description} onChange={(e) => set("description", e.target.value)} placeholder="np. Nadzór – listopad…" autoComplete="off" />
           </Field>
         </Row>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-[1fr_5rem_1fr] gap-2 sm:gap-3">
           <Field label="Netto (zł)">
-            <Input inputMode="decimal" value={v.amountNet} onChange={(e) => setNet(e.target.value)} />
+            <Input inputMode="decimal" autoComplete="off" className="tabular-nums" value={v.amountNet} onChange={(e) => setNet(e.target.value)} />
           </Field>
           <Field label="VAT %">
-            <Input inputMode="decimal" value={v.vatRate} onChange={(e) => setVat(e.target.value)} />
+            <Input inputMode="decimal" autoComplete="off" className="tabular-nums" value={v.vatRate} onChange={(e) => setVat(e.target.value)} />
           </Field>
           <Field label="Brutto (zł)">
-            <Input inputMode="decimal" value={v.amountGross} onChange={(e) => set("amountGross", e.target.value)} />
+            <Input inputMode="decimal" autoComplete="off" className="tabular-nums" value={v.amountGross} onChange={(e) => set("amountGross", e.target.value)} />
           </Field>
         </div>
         {v.status === "planned" ? (
@@ -115,7 +115,7 @@ export function InvoiceForm({ invoice, defaults, onClose }: { invoice?: Invoice;
           <>
             <Row>
               <Field label="Numer faktury">
-                <Input value={v.number} onChange={(e) => set("number", e.target.value)} placeholder="np. FV/11/2026" />
+                <Input value={v.number} onChange={(e) => set("number", e.target.value)} placeholder="np. FV/11/2026" autoComplete="off" spellCheck={false} />
               </Field>
               <Field label="Data wystawienia">
                 <Input type="date" value={v.issueDate} onChange={(e) => set("issueDate", e.target.value)} />
@@ -138,14 +138,14 @@ export function InvoiceForm({ invoice, defaults, onClose }: { invoice?: Invoice;
         </Field>
         {invoice ? (
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted">Plik faktury (PDF / zdjęcie)</span>
+            <span className="text-sm font-semibold">Plik faktury (PDF / zdjęcie)</span>
             <AttachmentList files={files} />
             <div>
-              <UploadButton meta={{ scopeId, invoiceId: invoice.id, role: "invoice" }} accept="application/pdf,image/*" label="Dołącz plik" icon={<AttachIcon size={16} />} />
+              <UploadButton meta={{ scopeId, invoiceId: invoice.id, role: "invoice" }} accept="application/pdf,image/*" label="Dołącz plik" icon={<AttachIcon size={18} aria-hidden />} />
             </div>
           </div>
         ) : (
-          <p className="text-xs text-muted">Plik PDF lub zdjęcie faktury dołączysz po zapisaniu.</p>
+          <p className="text-sm text-muted">Plik PDF lub zdjęcie faktury dołączysz po zapisaniu.</p>
         )}
       </FormBody>
     </Modal>

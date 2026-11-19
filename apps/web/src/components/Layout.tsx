@@ -1,14 +1,26 @@
 import clsx from "clsx";
 import { Briefcase, CalendarDays, HardHat, Home, ListTodo, Plus, RefreshCw, Search, Settings, Zap } from "lucide-react";
 import { useIsFetching } from "@tanstack/react-query";
-import { Link, NavLink, Outlet, useLocation, useMatch } from "react-router";
+import { Link, Outlet, useLocation, useMatch } from "react-router";
 import { useData, useMutate } from "../lib/data";
-import { officeOf } from "../lib/model";
+import { liveScopes, officeOf } from "../lib/model";
 import { useForms } from "../features/forms";
+import { buttonClass, iconButtonClass } from "./ui";
 
 export function useCurrentScopeId() {
   const m = useMatch("/s/:scopeId/*");
   return m?.params.scopeId;
+}
+
+function Brand() {
+  return (
+    <Link to="/" className="flex min-h-tap items-center gap-2 rounded-control pr-2" translate="no" aria-label="EL-VISION – start">
+      <span className="flex size-8 items-center justify-center rounded-tag bg-accent text-on-accent" aria-hidden>
+        <Zap size={18} fill="currentColor" />
+      </span>
+      <span className="text-xl font-extrabold tracking-tight">EL-VISION</span>
+    </Link>
+  );
 }
 
 export function Layout() {
@@ -21,6 +33,7 @@ export function Layout() {
   const loc = useLocation();
   const inOffice = scopeId === office.id;
   const inSite = !!scopeId && !inOffice;
+  const sites = liveScopes(d).filter((s) => s.kind === "site" && s.status === "active");
 
   const nav = [
     { to: "/", label: "Start", icon: Home, active: loc.pathname === "/" },
@@ -29,56 +42,120 @@ export function Layout() {
     { to: "/kalendarz", label: "Kalendarz", icon: CalendarDays, active: loc.pathname === "/kalendarz" },
     { to: "/zadania", label: "Zadania", icon: ListTodo, active: loc.pathname === "/zadania" },
   ];
+  const quickAdd = () => forms.open({ kind: "quick", scopeId });
+  const refreshBtn = (
+    <button type="button" onClick={() => refresh()} className={iconButtonClass()} aria-label="Odśwież dane" title="Odśwież dane">
+      <RefreshCw size={20} className={fetching ? "animate-spin" : ""} aria-hidden />
+    </button>
+  );
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col">
-      <header className="no-print sticky top-0 z-30 border-b border-line/70 bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="flex h-14 items-center gap-2 px-4">
-          <Link to="/" className="flex items-center gap-1.5">
-            <Zap className="text-accent" size={22} fill="currentColor" />
-            <span className="text-lg font-extrabold tracking-tight">EL-VISION</span>
-          </Link>
-          <nav className="ml-6 hidden items-center gap-1 md:flex">
-            {nav.slice(1).map((n) => (
-              <NavLink key={n.to} to={n.to} className={clsx("rounded-lg px-3 py-1.5 text-sm font-medium", n.active ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>
-                {n.label}
-              </NavLink>
+    <div className="min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only z-[60] rounded-control bg-accent px-4 py-3 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-[calc(env(safe-area-inset-top)+0.5rem)]"
+      >
+        Przejdź do treści
+      </a>
+
+      {/* Desktop sidebar */}
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-sidebar flex-col gap-6 border-r border-line bg-surface px-4 py-5 lg:flex">
+        <Brand />
+        <button type="button" onClick={quickAdd} className={buttonClass({ variant: "primary", className: "w-full" })}>
+          <Plus size={20} strokeWidth={2.5} aria-hidden /> Dodaj
+        </button>
+        <nav aria-label="Główna" className="flex flex-col gap-1">
+          {nav.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              aria-current={n.active ? "page" : undefined}
+              className={clsx(
+                "flex min-h-tap items-center gap-3 rounded-control px-3 text-base font-semibold transition-[background-color,color] duration-150",
+                n.active ? "bg-fg text-bg" : "text-fg hover:bg-surface-3",
+              )}
+            >
+              <n.icon size={20} aria-hidden />
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        {sites.length > 0 && (
+          <nav aria-label="Budowy w trakcie" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
+            <h2 className="px-3 pb-1 text-sm font-semibold text-muted">Budowy w trakcie</h2>
+            {sites.map((s) => (
+              <Link
+                key={s.id}
+                to={`/s/${s.id}`}
+                aria-current={scopeId === s.id ? "page" : undefined}
+                className={clsx("flex min-h-tap items-center gap-2.5 rounded-control px-3 text-sm font-medium", scopeId === s.id ? "bg-surface-3 text-fg" : "text-fg hover:bg-surface-2")}
+              >
+                <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
+                <span className="truncate">{s.name}</span>
+              </Link>
             ))}
           </nav>
+        )}
+        <div className="mt-auto flex items-center gap-1 border-t border-line pt-3">
+          <Link to="/szukaj" className={iconButtonClass(loc.pathname === "/szukaj" ? "bg-surface-3 text-fg" : undefined)} aria-label="Szukaj" title="Szukaj">
+            <Search size={20} aria-hidden />
+          </Link>
+          {refreshBtn}
+          <Link to="/ustawienia" className={iconButtonClass(loc.pathname === "/ustawienia" ? "bg-surface-3 text-fg" : undefined)} aria-label="Ustawienia" title="Ustawienia">
+            <Settings size={20} aria-hidden />
+          </Link>
+          <span className="ml-auto text-xs text-muted">v {__APP_VERSION__.slice(0, 10)}</span>
+        </div>
+      </aside>
+
+      {/* Phone / tablet header */}
+      <header className="no-print sticky top-0 z-30 border-b border-line bg-bg/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex h-16 max-w-content items-center gap-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:pl-6 sm:pr-4">
+          <Brand />
           <div className="ml-auto flex items-center gap-1">
-            <Link to="/szukaj" className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label="Szukaj">
-              <Search size={20} />
+            <Link to="/szukaj" className={iconButtonClass()} aria-label="Szukaj" title="Szukaj">
+              <Search size={22} aria-hidden />
             </Link>
-            <button onClick={() => refresh()} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label="Odśwież dane" title="Odśwież dane">
-              <RefreshCw size={19} className={fetching ? "animate-spin" : ""} />
-            </button>
-            <Link to="/ustawienia" className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label="Ustawienia">
-              <Settings size={20} />
+            {refreshBtn}
+            <Link to="/ustawienia" className={iconButtonClass()} aria-label="Ustawienia" title="Ustawienia">
+              <Settings size={22} aria-hidden />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-36 pt-5 md:pb-24">
-        <Outlet />
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-content px-[max(1rem,env(safe-area-inset-left))] pb-[calc(var(--spacing-nav)+6rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 lg:pb-16 lg:pl-[calc(var(--spacing-sidebar)+2.5rem)] lg:pr-10 lg:pt-10 xl:max-w-none xl:pr-12 2xl:pl-[calc(var(--spacing-sidebar)+4rem)]"
+      >
+        <div className="mx-auto w-full xl:max-w-content">
+          <Outlet />
+        </div>
       </main>
 
-      <footer className="no-print hidden px-4 pb-6 text-center text-xs text-muted/60 md:block">EL-VISION · wersja {__APP_VERSION__}</footer>
-
       <button
-        onClick={() => forms.open({ kind: "quick", scopeId })}
-        className="no-print fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-black shadow-xl shadow-black/40 transition active:scale-95 md:bottom-8 md:right-8"
+        type="button"
+        onClick={quickAdd}
+        className="no-print fixed bottom-[calc(var(--spacing-nav)+1rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-fab transition-transform duration-150 active:scale-95 sm:right-6 lg:hidden"
         aria-label="Szybkie dodawanie"
         title="Szybkie dodawanie"
       >
-        <Plus size={28} strokeWidth={2.5} />
+        <Plus size={28} strokeWidth={2.5} aria-hidden />
       </button>
 
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-        <div className="grid grid-cols-5">
+      <nav aria-label="Główna" className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto grid h-nav max-w-xl grid-cols-5 px-[env(safe-area-inset-left)]">
           {nav.map((n) => (
-            <Link key={n.to} to={n.to} className={clsx("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", n.active ? "text-accent" : "text-muted")}>
-              <n.icon size={22} />
+            <Link
+              key={n.to}
+              to={n.to}
+              aria-current={n.active ? "page" : undefined}
+              className={clsx("relative flex flex-col items-center justify-center gap-1 text-xs font-semibold", n.active ? "text-fg" : "text-muted hover:text-fg")}
+            >
+              <span className={clsx("flex h-8 w-14 items-center justify-center rounded-full transition-[background-color] duration-150", n.active && "bg-accent text-on-accent")}>
+                <n.icon size={22} aria-hidden />
+              </span>
               {n.label}
             </Link>
           ))}

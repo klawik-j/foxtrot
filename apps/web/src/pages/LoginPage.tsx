@@ -31,32 +31,75 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center p-5">
-      <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4 rounded-3xl border border-line bg-surface p-6">
-        <div className="mb-2 flex items-center gap-2">
-          <Zap className="text-accent" fill="currentColor" />
-          <span className="text-2xl font-extrabold tracking-tight">EL-VISION</span>
+    <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      {/* Hi-vis brand band – the one loud element of the app */}
+      <div className="relative flex flex-col justify-end overflow-hidden bg-accent px-6 pb-8 pt-[calc(env(safe-area-inset-top)+2.5rem)] text-on-accent lg:justify-between lg:p-14">
+        <span
+          className="absolute inset-x-0 top-0 h-3 lg:h-4"
+          style={{ backgroundImage: "repeating-linear-gradient(-45deg, var(--color-on-accent) 0 14px, transparent 14px 28px)" }}
+          aria-hidden
+        />
+        <div className="flex items-center gap-2" translate="no">
+          <Zap size={30} fill="currentColor" aria-hidden />
+          <span className="text-3xl font-extrabold tracking-tight lg:text-4xl">EL-VISION</span>
         </div>
-        <p className="text-sm text-muted">{mode === "login" ? "Zaloguj się, aby zobaczyć swoje budowy, zadania i kalendarz." : "Utwórz konto. Dane będą dostępne na iPhonie, iPadzie i Macu."}</p>
-        {mode === "register" && (
-          <Field label="Imię">
-            <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        <p className="mt-3 max-w-md text-lg font-semibold leading-snug lg:text-3xl lg:leading-tight">Nadzór instalacji elektrycznych – budowy, wizyty, usterki i biuro w jednym miejscu.</p>
+      </div>
+
+      <div className="flex flex-1 items-start justify-center px-5 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:items-center lg:p-14">
+        <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5">
+          <div>
+            <h1 className="text-3xl font-extrabold leading-none tracking-tight">{mode === "login" ? "Zaloguj się" : "Utwórz konto"}</h1>
+            <p className="mt-2 text-base text-muted">
+              {mode === "login" ? "Zobacz swoje budowy, zadania i kalendarz." : "Dane będą dostępne na iPhonie, iPadzie i Macu."}
+            </p>
+          </div>
+          {mode === "register" && (
+            <Field label="Imię">
+              <Input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoCapitalize="words" />
+            </Field>
+          )}
+          <Field label="E-mail">
+            <Input
+              type="email"
+              name="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete={mode === "login" ? "username" : "email"}
+              placeholder="ty@firma.pl"
+              aria-invalid={!!error || undefined}
+              required
+            />
           </Field>
-        )}
-        <Field label="E-mail">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-        </Field>
-        <Field label="Hasło">
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} required />
-        </Field>
-        {error && <p className="text-sm text-red-300">{error}</p>}
-        <Button type="submit" variant="primary" disabled={busy}>
-          {mode === "login" ? "Zaloguj" : "Utwórz konto"}
-        </Button>
-        <button type="button" className="text-sm text-muted hover:text-fg" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-          {mode === "login" ? "Nie masz konta? Załóż je" : "Masz już konto? Zaloguj się"}
-        </button>
-      </form>
+          <Field label="Hasło" error={error || undefined}>
+            <Input
+              type="password"
+              name="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              aria-invalid={!!error || undefined}
+              required
+            />
+          </Field>
+          <Button type="submit" variant="primary" busy={busy} className="w-full">
+            {busy ? (mode === "login" ? "Logowanie…" : "Tworzenie konta…") : mode === "login" ? "Zaloguj" : "Utwórz konto"}
+          </Button>
+          <button
+            type="button"
+            className="min-h-tap text-base font-semibold text-fg underline-offset-4 hover:underline"
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+            }}
+          >
+            {mode === "login" ? "Nie masz konta? Załóż je" : "Masz już konto? Zaloguj się"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

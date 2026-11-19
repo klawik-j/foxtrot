@@ -1,8 +1,8 @@
 import { Plus } from "lucide-react";
 import { useEffect } from "react";
 import type { InputOf, Task } from "@el/shared";
-import { Button, DictateButton, Field, Input, Modal, Select, Textarea } from "../components/ui";
-import { FormBody, FormFooter, Row, ScopeSelect, ToggleRow, nn, useFormState } from "../components/formParts";
+import { Button, DictateButton, Field, Input, Modal, Select, Textarea, autoFocusDesktop } from "../components/ui";
+import { FormBody, FormFooter, Row, ScopeSelect, ToggleRow, nn, useFormState, useTried } from "../components/formParts";
 import { useData, useMutate } from "../lib/data";
 import { listsOf, officeOf, plannedVisits, scopeById } from "../lib/model";
 import { fmtDate } from "../lib/dates";
@@ -34,8 +34,9 @@ export function TaskForm({ task, defaults, onClose }: { task?: Task; defaults?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.scopeId, lists.length]);
 
+  const [tried, attempt] = useTried();
   const save = () => {
-    if (!v.title.trim() || !v.listId) return;
+    if (!v.title.trim() || !v.listId) return attempt();
     const data = {
       title: v.title.trim(),
       scopeId: v.scopeId,
@@ -58,17 +59,17 @@ export function TaskForm({ task, defaults, onClose }: { task?: Task; defaults?: 
       open
       onClose={onClose}
       title={task ? "Edytuj zadanie" : "Nowe zadanie"}
-      footer={<FormFooter onCancel={onClose} onDelete={task ? () => (m.remove("tasks", task.id), onClose()) : undefined} disabled={!v.title.trim() || !v.listId} />}
+      footer={<FormFooter onCancel={onClose} onDelete={task ? () => (m.remove("tasks", task.id), onClose()) : undefined} />}
     >
       <FormBody onSubmit={save}>
-        <Field label="Zadanie">
-          <Input autoFocus value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Co trzeba zrobić?" />
+        <Field label="Zadanie" error={tried && !v.title.trim() && "Wpisz, co trzeba zrobić"}>
+          <Input autoFocus={autoFocusDesktop} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Co trzeba zrobić?" autoComplete="off" enterKeyHint="next" />
         </Field>
         <Row>
           <Field label="Biuro / budowa">
             <ScopeSelect value={v.scopeId} onChange={(id) => set("scopeId", id)} />
           </Field>
-          <Field label="Lista">
+          <Field label="Lista" error={tried && !v.listId && "Utwórz lub wybierz listę"}>
             <div className="flex gap-2">
               <Select value={v.listId} onChange={(e) => set("listId", e.target.value)}>
                 {lists.map((l) => (
@@ -79,7 +80,8 @@ export function TaskForm({ task, defaults, onClose }: { task?: Task; defaults?: 
               </Select>
               <Button
                 size="md"
-                icon={<Plus size={16} />}
+                className="w-tap-lg px-0"
+                icon={<Plus size={20} aria-hidden />}
                 aria-label="Nowa lista"
                 title="Nowa lista"
                 onClick={() => forms.open({ kind: "list", defaults: { scopeId: v.scopeId }, onCreated: (id) => set("listId", id) })}
@@ -96,7 +98,7 @@ export function TaskForm({ task, defaults, onClose }: { task?: Task; defaults?: 
           </Field>
         </Row>
         <Field label="Notatka">
-          <Textarea value={v.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Szczegóły (opcjonalnie)" />
+          <Textarea value={v.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Szczegóły (opcjonalnie)…" />
           <div className="flex justify-end">
             <DictateButton onText={(t) => append("notes", t)} />
           </div>

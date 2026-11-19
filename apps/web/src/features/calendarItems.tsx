@@ -47,22 +47,24 @@ export function useCalendarItems({ scopeIds, showTasks = true }: { scopeIds?: st
 export const kindIcon = { event: CalendarClock, visit: HardHat, task: CheckSquare };
 export const kindLabel = { event: "Spotkanie", visit: "Wizyta", task: "Termin zadania" };
 
-export function AgendaItem({ item, onOpen }: { item: CalItem; onOpen: () => void }) {
+/** Visits are real links (`to`); events and tasks open their form via `onOpen`. */
+export function AgendaItem({ item, onOpen, to }: { item: CalItem; onOpen: () => void; to?: string }) {
   const Icon = kindIcon[item.kind];
   return (
     <ListRow
       stripe={item.scope.color}
+      to={to}
       onClick={onOpen}
       editHint={false}
       muted={item.visitStatus === "cancelled"}
       leading={
-        <div className="w-11 shrink-0 text-center text-sm font-semibold tabular-nums">
-          {item.time ?? <span className="text-xs font-normal text-muted">{item.kind === "task" ? "termin" : "cały dzień"}</span>}
+        <div className="w-12 shrink-0 text-center text-base font-bold tabular-nums leading-tight">
+          {item.time ?? <span className="block text-xs font-medium text-muted">{item.kind === "task" ? "termin" : "cały dzień"}</span>}
         </div>
       }
       title={
         <span className={clsx(item.visitStatus === "cancelled" && "line-through")}>
-          <Icon size={15} className="mr-1.5 inline -translate-y-px text-muted" />
+          <Icon size={16} className="mr-1.5 inline -translate-y-px text-muted" aria-label={kindLabel[item.kind]} />
           {item.kind === "visit" ? `Wizyta: ${item.title}` : item.title}
         </span>
       }

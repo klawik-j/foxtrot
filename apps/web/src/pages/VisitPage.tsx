@@ -1,8 +1,8 @@
-import { ArrowLeft, CheckCircle2, FileDown, ListPlus, Loader2, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, FileDown, ListPlus, Loader2, Plus, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { visitStatusLabel } from "@el/shared";
-import { Button, DictateButton, EditButton, Section, Textarea } from "../components/ui";
+import { Badge, Button, DictateButton, EditButton, Section, Textarea, buttonClass } from "../components/ui";
 import { PhotoGrid, UploadButton } from "../components/Files";
 import { useData, useMutate } from "../lib/data";
 import { fmtDayShort, today } from "../lib/dates";
@@ -85,111 +85,129 @@ function VisitView({ visitId }: { visitId: string }) {
   const visitTasks = d.tasks.filter((t) => t.visitId === visit.id && t.done);
   const isPlanned = visit.status === "planned";
 
+  const prepSection = (isPlanned || prep.tasks.length > 0) && (
+    <Section title={`Przygotowanie do wizyty (${prep.tasks.length + prep.defects.length})`}>
+      {prep.tasks.length === 0 && prep.defects.length === 0 && <p className="text-base text-muted">Nic do przygotowania.</p>}
+      {prep.tasks.map((t) => (
+        <TaskRow key={t.id} task={t} showScope={false} />
+      ))}
+      <Button size="sm" variant="ghost" className="self-start" icon={<ListPlus size={18} aria-hidden />} onClick={() => forms.open({ kind: "task", defaults: { scopeId: scope.id, visitId: visit.id } })}>
+        Dodaj punkt do tej wizyty
+      </Button>
+    </Section>
+  );
+
   return (
-    <div className="flex max-w-3xl flex-col gap-7">
-      <div className="flex flex-col gap-2.5">
-        <Link to={`/s/${scope.id}/wizyty`} className="inline-flex items-center gap-1 self-start text-sm text-muted hover:text-fg">
-          <ArrowLeft size={16} /> <span style={{ color: scope.color }}>{scope.name}</span> / Wizyty
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <Link to={`/s/${scope.id}/wizyty`} className="-ml-1 inline-flex min-h-tap min-w-0 max-w-full items-center gap-1.5 self-start rounded-control px-1 text-base font-medium text-muted hover:text-fg">
+          <ArrowLeft size={20} className="shrink-0" aria-hidden />
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: scope.color }} aria-hidden />
+          <span className="truncate">{scope.name}</span>
+          <span aria-hidden>/</span> Wizyty
         </Link>
         <div>
-          <h1 className="flex items-start gap-0.5 text-xl font-bold leading-tight sm:text-3xl">
-            <span>{visit.title}</span>
-            <EditButton label="Edytuj wizytę" onClick={() => forms.open({ kind: "visit", visit })} />
-          </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-            <span className="capitalize">{fmtDayShort(visit.date)}</span>
-            {visit.time && <span>{visit.time}</span>}
-            <span className={visit.status === "done" ? "text-green-300" : visit.status === "planned" ? "text-sky-300" : undefined}>· {visitStatusLabel[visit.status]}</span>
+          <div className="flex items-start gap-1">
+            <h1 className="min-w-0 text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">{visit.title}</h1>
+            <EditButton className="-mt-1.5" label="Edytuj wizytę" onClick={() => forms.open({ kind: "visit", visit })} />
           </div>
-          {visit.attendees && <div className="mt-0.5 text-sm text-muted">Obecni: {visit.attendees}</div>}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted">
+            <span className="first-letter:uppercase">{fmtDayShort(visit.date)}</span>
+            {visit.time && <span className="tabular-nums">{visit.time}</span>}
+            <Badge tone={visit.status === "done" ? "ok" : visit.status === "planned" ? "info" : "none"}>{visitStatusLabel[visit.status]}</Badge>
+          </div>
+          {visit.attendees && <div className="mt-1 text-base text-muted">Obecni: {visit.attendees}</div>}
         </div>
         <div className="flex flex-wrap gap-2">
           {isPlanned && (
-            <Button size="sm" icon={<CheckCircle2 size={16} />} onClick={() => m.update("visits", visit.id, { status: "done", date: visit.date > today() ? today() : visit.date })}>
-              Odbyta
+            <Button size="sm" icon={<CheckCircle2 size={18} aria-hidden />} onClick={() => m.update("visits", visit.id, { status: "done", date: visit.date > today() ? today() : visit.date })}>
+              Oznacz jako odbytą
             </Button>
           )}
-          <Link to={`/s/${scope.id}/wizyty/${visit.id}/raport`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3 text-sm font-medium hover:bg-surface-3">
-            <FileDown size={16} /> Raport PDF
+          <Link to={`/s/${scope.id}/wizyty/${visit.id}/raport`} className={buttonClass({ size: "sm" })}>
+            <FileDown size={18} aria-hidden /> Raport PDF
           </Link>
         </div>
       </div>
 
-      {(isPlanned || prep.tasks.length > 0) && (
-        <Section title={`Przygotowanie do wizyty (${prep.tasks.length + prep.defects.length})`}>
-          {prep.tasks.length === 0 && prep.defects.length === 0 && <p className="text-sm text-muted">Nic do przygotowania.</p>}
-          {prep.tasks.map((t) => (
-            <TaskRow key={t.id} task={t} showScope={false} />
-          ))}
-          <Button size="sm" variant="ghost" className="self-start" icon={<ListPlus size={16} />} onClick={() => forms.open({ kind: "task", defaults: { scopeId: scope.id, visitId: visit.id } })}>
-            Dodaj punkt do tej wizyty
-          </Button>
-        </Section>
-      )}
-
-      <Section
-        title="Notatka i ustalenia"
-        actions={
-          <span className="text-xs text-muted">
-            {notes.state === "saving" && (
-              <span className="inline-flex items-center gap-1">
-                <Loader2 size={12} className="animate-spin" /> Zapisywanie…
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <div className="flex min-w-0 flex-col gap-8">
+          {prepSection && <div className="lg:hidden">{prepSection}</div>}
+          <Section
+            title="Notatka i ustalenia"
+            actions={
+              <span className="text-sm text-muted" role="status" aria-live="polite">
+                {notes.state === "saving" && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Loader2 size={14} className="animate-spin" aria-hidden /> Zapisywanie…
+                  </span>
+                )}
+                {notes.state === "pending" && "Niezapisane zmiany…"}
+                {notes.state === "saved" && (
+                  <span className="inline-flex items-center gap-1 text-ok">
+                    <Check size={16} aria-hidden /> Zapisano
+                  </span>
+                )}
               </span>
-            )}
-            {notes.state === "pending" && "Niezapisane zmiany…"}
-            {notes.state === "saved" && "✓ Zapisano"}
-          </span>
-        }
-      >
-        <Textarea
-          value={notes.value}
-          onChange={(e) => notes.setValue(e.target.value)}
-          className="min-h-36"
-          placeholder="Co sprawdzono, co ustalono… Na iPhonie możesz dyktować mikrofonem na klawiaturze."
-        />
-        <div className="flex justify-end">
-          <DictateButton onText={(t) => notes.setValue((prev) => appendText(prev, t))} />
+            }
+          >
+            <label htmlFor="visit-notes" className="sr-only">
+              Notatka i ustalenia
+            </label>
+            <Textarea
+              id="visit-notes"
+              value={notes.value}
+              onChange={(e) => notes.setValue(e.target.value)}
+              className="min-h-40"
+              placeholder="Co sprawdzono, co ustalono… Na iPhonie możesz dyktować mikrofonem na klawiaturze."
+            />
+            <div className="flex justify-end">
+              <DictateButton onText={(t) => notes.setValue((prev) => appendText(prev, t))} />
+            </div>
+          </Section>
+
+          <Section title={`Zdjęcia (${photos.length})`} actions={<UploadButton meta={{ scopeId: scope.id, visitId: visit.id, role: "photo" }} />}>
+            <PhotoGrid files={photos} emptyText="Brak zdjęć z tej wizyty." />
+          </Section>
         </div>
-      </Section>
 
-      <Section title={`Zdjęcia (${photos.length})`} actions={<UploadButton meta={{ scopeId: scope.id, visitId: visit.id, role: "photo" }} />}>
-        <PhotoGrid files={photos} emptyText="Brak zdjęć." />
-      </Section>
+        <div className="flex min-w-0 flex-col gap-8">
+          {prepSection && <div className="hidden lg:block">{prepSection}</div>}
+          <Section
+            title={`Nowe usterki (${own.length})`}
+            actions={
+              <Button size="sm" variant="primary" icon={<Plus size={20} aria-hidden />} onClick={() => forms.open({ kind: "defect", defaults: { scopeId: scope.id, visitId: visit.id }, contextVisitId: visit.id })}>
+                Usterka
+              </Button>
+            }
+          >
+            {own.length === 0 && <p className="text-base text-muted">Brak nowych usterek.</p>}
+            {own.map((x) => (
+              <DefectRow key={x.id} defect={x} contextVisitId={visit.id} />
+            ))}
+          </Section>
 
-      <Section
-        title={`Nowe usterki (${own.length})`}
-        actions={
-          <Button size="sm" variant="primary" icon={<Plus size={16} />} onClick={() => forms.open({ kind: "defect", defaults: { scopeId: scope.id, visitId: visit.id }, contextVisitId: visit.id })}>
-            Usterka
-          </Button>
-        }
-      >
-        {own.length === 0 && <p className="text-sm text-muted">Brak nowych usterek.</p>}
-        {own.map((x) => (
-          <DefectRow key={x.id} defect={x} contextVisitId={visit.id} />
-        ))}
-      </Section>
+          {carried.length > 0 && (
+            <Section title={<span className="inline-flex items-center gap-2"><Wrench size={18} aria-hidden /> Otwarte usterki z poprzednich wizyt ({carried.length})</span>}>
+              {carried.map((x) => (
+                <DefectRow key={x.id} defect={x} contextVisitId={visit.id} />
+              ))}
+            </Section>
+          )}
 
-      {carried.length > 0 && (
-        <Section title={<span className="inline-flex items-center gap-2"><Wrench size={14} /> Otwarte usterki z poprzednich wizyt ({carried.length})</span>}>
-          {carried.map((x) => (
-            <DefectRow key={x.id} defect={x} contextVisitId={visit.id} />
-          ))}
-        </Section>
-      )}
+          <Section title="Checklisty">
+            <ChecklistsSection scopeId={scope.id} visitId={visit.id} />
+          </Section>
 
-      <Section title="Checklisty">
-        <ChecklistsSection scopeId={scope.id} visitId={visit.id} />
-      </Section>
-
-      {visitTasks.length > 0 && (
-        <Section title="Wykonane punkty tej wizyty">
-          {visitTasks.map((t) => (
-            <TaskRow key={t.id} task={t} showScope={false} />
-          ))}
-        </Section>
-      )}
-
+          {visitTasks.length > 0 && (
+            <Section title="Wykonane punkty tej wizyty">
+              {visitTasks.map((t) => (
+                <TaskRow key={t.id} task={t} showScope={false} />
+              ))}
+            </Section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

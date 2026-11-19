@@ -5,7 +5,17 @@ import type { FileRow } from "@el/shared";
 import { fileUrl } from "../lib/api";
 import { useData, useMutate } from "../lib/data";
 import { fmtDateTime } from "../lib/dates";
-import { Button, IconButton, Input, Modal } from "./ui";
+import { Button, IconButton, Input, Modal, buttonClass } from "./ui";
+
+const mb = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+/** Annotation ink painted into the photo itself (canvas pixels), so these are fixed values, not theme tokens. */
+const INK = [
+  { c: "#ef4444", name: "Czerwony" },
+  { c: "#facc15", name: "Żółty" },
+  { c: "#22c55e", name: "Zielony" },
+  { c: "#3b82f6", name: "Niebieski" },
+  { c: "#ffffff", name: "Biały" },
+];
 
 type UploadMeta = Parameters<ReturnType<typeof useMutate>["upload"]>[1];
 
@@ -45,7 +55,7 @@ export function UploadButton({
   return (
     <>
       <input ref={ref} type="file" hidden accept={accept} multiple={multiple} onChange={(e) => onFiles(e.target.files)} />
-      <Button size={size} variant={variant} disabled={busy > 0} icon={busy ? <Loader2 size={16} className="animate-spin" /> : (icon ?? <ImagePlus size={16} />)} onClick={() => ref.current?.click()}>
+      <Button size={size} variant={variant} disabled={busy > 0} icon={busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : (icon ?? <ImagePlus size={18} aria-hidden />)} onClick={() => ref.current?.click()}>
         {busy ? `Wysyłanie (${busy})…` : label}
       </Button>
     </>
@@ -57,18 +67,18 @@ export const isImage = (f: FileRow) => f.mime.startsWith("image/");
 export function PhotoGrid({ files, small, emptyText }: { files: FileRow[]; small?: boolean; emptyText?: string }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const photos = files.filter(isImage);
-  if (!photos.length) return emptyText ? <p className="text-sm text-muted">{emptyText}</p> : null;
+  if (!photos.length) return emptyText ? <p className="text-base text-muted">{emptyText}</p> : null;
   return (
     <>
       <div className={clsx("grid gap-2", small ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4")}>
         {photos.map((f, i) => (
-          <button key={f.id} onClick={() => setOpenIdx(i)} className="group relative aspect-square overflow-hidden rounded-xl bg-surface-2">
-            <img src={fileUrl(f.id, "thumb")} alt={f.caption ?? f.name} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
-            {f.role === "annotated" && <span className="absolute left-1.5 top-1.5 rounded bg-accent px-1.5 text-[10px] font-bold text-black">OZNACZONE</span>}
+          <button key={f.id} type="button" onClick={() => setOpenIdx(i)} aria-label={`Otwórz zdjęcie ${i + 1}${f.caption ? `: ${f.caption}` : ""}`} className="group relative aspect-square overflow-hidden rounded-control bg-surface-3">
+            <img src={fileUrl(f.id, "thumb")} alt="" width={320} height={320} loading="lazy" className="size-full object-cover transition-transform duration-200 group-hover:scale-105" />
+            {f.role === "annotated" && <span className="absolute left-1.5 top-1.5 rounded-tag bg-accent px-1.5 text-xs font-bold text-on-accent">Oznaczone</span>}
             {(f.role === "before" || f.role === "after") && (
-              <span className={clsx("absolute left-1.5 top-1.5 rounded px-1.5 text-[10px] font-bold", f.role === "after" ? "bg-green-400 text-black" : "bg-red-400 text-black")}>{f.role === "after" ? "PO" : "PRZED"}</span>
+              <span className={clsx("absolute left-1.5 top-1.5 rounded-tag px-1.5 text-xs font-bold text-on-status", f.role === "after" ? "bg-status-closed" : "bg-status-fix")}>{f.role === "after" ? "Po" : "Przed"}</span>
             )}
-            {f.caption && !small && <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 px-2 pb-1.5 pt-4 text-left text-xs">{f.caption}</span>}
+            {f.caption && !small && <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-scrim to-transparent px-2 pb-1.5 pt-5 text-left text-sm font-medium text-on-scrim">{f.caption}</span>}
           </button>
         ))}
       </div>
@@ -97,7 +107,7 @@ function PhotoViewer({ files, index, onIndex, onClose }: { files: FileRow[]; ind
         <>
           <Button
             variant="danger"
-            icon={<Trash2 size={16} />}
+            icon={<Trash2 size={18} aria-hidden />}
             className="mr-auto"
             onClick={() => {
               if (!confirm("Usunąć zdjęcie?")) return;
@@ -107,38 +117,47 @@ function PhotoViewer({ files, index, onIndex, onClose }: { files: FileRow[]; ind
           >
             Usuń
           </Button>
-          <a href={fileUrl(f.id, "download")} className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg">
-            <Download size={16} /> Oryginał
+          <a href={fileUrl(f.id, "download")} className={buttonClass({ variant: "ghost" })}>
+            <Download size={18} aria-hidden /> Oryginał
           </a>
-          <Button icon={<PenLine size={16} />} onClick={() => setAnnotate(true)}>
+          <Button icon={<PenLine size={18} aria-hidden />} onClick={() => setAnnotate(true)}>
             Oznacz na zdjęciu
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="relative flex items-center justify-center rounded-xl bg-black">
-          <img src={fileUrl(f.id, "preview")} alt={f.caption ?? ""} className="max-h-[60dvh] w-auto rounded-xl object-contain" />
+        <div className="relative flex items-center justify-center overflow-hidden rounded-control bg-fg">
+          <img src={fileUrl(f.id, "preview")} alt={f.caption ?? `Zdjęcie ${index + 1}`} width={f.width ?? undefined} height={f.height ?? undefined} className="h-auto max-h-[60dvh] w-auto object-contain" />
           {files.length > 1 && (
             <>
-              <IconButton label="Poprzednie" className="absolute left-2 bg-black/50 text-white" onClick={() => onIndex((index - 1 + files.length) % files.length)}>
-                <ChevronLeft />
+              <IconButton label="Poprzednie zdjęcie" className="absolute left-2 bg-scrim text-on-scrim hover:bg-scrim hover:text-on-scrim" onClick={() => onIndex((index - 1 + files.length) % files.length)}>
+                <ChevronLeft aria-hidden />
               </IconButton>
-              <IconButton label="Następne" className="absolute right-2 bg-black/50 text-white" onClick={() => onIndex((index + 1) % files.length)}>
-                <ChevronRight />
+              <IconButton label="Następne zdjęcie" className="absolute right-2 bg-scrim text-on-scrim hover:bg-scrim hover:text-on-scrim" onClick={() => onIndex((index + 1) % files.length)}>
+                <ChevronRight aria-hidden />
               </IconButton>
             </>
           )}
         </div>
-        <div className="flex gap-2">
-          <Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Opis zdjęcia" />
-          <Button disabled={caption === (f.caption ?? "")} onClick={() => m.updateFile(f.id, { caption: caption || null })}>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (caption !== (f.caption ?? "")) m.updateFile(f.id, { caption: caption || null });
+          }}
+        >
+          <label className="flex min-w-0 flex-1 basis-52 flex-col gap-1.5">
+            <span className="text-sm font-semibold">Opis zdjęcia</span>
+            <Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="np. trasa kablowa nad sufitem…" autoComplete="off" />
+          </label>
+          <Button type="submit" disabled={caption === (f.caption ?? "")}>
             Zapisz opis
           </Button>
-        </div>
-        <p className="text-xs text-muted">
-          Dodano {fmtDateTime(f.createdAt)} · {f.width && f.height ? `${f.width}×${f.height}px · ` : ""}
-          {(f.size / 1024 / 1024).toFixed(1)} MB{original ? " · kopia z oznaczeniami (oryginał zachowany)" : ""}
+        </form>
+        <p className="text-sm text-muted">
+          Dodano {fmtDateTime(f.createdAt)} · {f.width && f.height ? `${f.width}×${f.height}\u00a0px · ` : ""}
+          {mb.format(f.size / 1024 / 1024)}&nbsp;MB{original ? " · kopia z oznaczeniami (oryginał zachowany)" : ""}
         </p>
       </div>
     </Modal>
@@ -153,7 +172,7 @@ function Annotator({ file, onClose, onSaved }: { file: FileRow; onClose: () => v
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [draft, setDraft] = useState<Shape | null>(null);
   const [tool, setTool] = useState<Shape["type"]>("arrow");
-  const [color, setColor] = useState("#ef4444");
+  const [color, setColor] = useState(INK[0].c);
   const [saving, setSaving] = useState(false);
   const m = useMutate();
 
@@ -269,10 +288,10 @@ function Annotator({ file, onClose, onSaved }: { file: FileRow; onClose: () => v
   };
 
   const tools: { t: Shape["type"]; icon: React.ReactNode; label: string }[] = [
-    { t: "arrow", icon: <ArrowUpRight size={18} />, label: "Strzałka" },
-    { t: "circle", icon: <Circle size={18} />, label: "Kółko" },
-    { t: "pen", icon: <Pencil size={18} />, label: "Pisak" },
-    { t: "text", icon: <Type size={18} />, label: "Tekst" },
+    { t: "arrow", icon: <ArrowUpRight size={18} aria-hidden />, label: "Strzałka" },
+    { t: "circle", icon: <Circle size={18} aria-hidden />, label: "Kółko" },
+    { t: "pen", icon: <Pencil size={18} aria-hidden />, label: "Pisak" },
+    { t: "text", icon: <Type size={18} aria-hidden />, label: "Tekst" },
   ];
 
   return (
@@ -283,7 +302,7 @@ function Annotator({ file, onClose, onSaved }: { file: FileRow; onClose: () => v
       title="Oznacz na zdjęciu"
       footer={
         <>
-          <span className="mr-auto self-center text-xs text-muted">Oryginał zostaje bez zmian – zapisujemy kopię.</span>
+          <span className="mr-auto self-center text-sm text-muted">Oryginał zostaje bez zmian – zapisujemy kopię.</span>
           <Button variant="ghost" onClick={onClose}>
             Anuluj
           </Button>
@@ -296,20 +315,28 @@ function Annotator({ file, onClose, onSaved }: { file: FileRow; onClose: () => v
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {tools.map((x) => (
-            <Button key={x.t} size="sm" variant={tool === x.t ? "primary" : "secondary"} icon={x.icon} onClick={() => setTool(x.t)}>
+            <Button key={x.t} size="sm" variant={tool === x.t ? "primary" : "secondary"} aria-pressed={tool === x.t} icon={x.icon} onClick={() => setTool(x.t)}>
               {x.label}
             </Button>
           ))}
-          <div className="ml-auto flex items-center gap-1.5">
-            {["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#ffffff"].map((c) => (
-              <button key={c} aria-label={c} onClick={() => setColor(c)} className={clsx("h-7 w-7 rounded-full", color === c && "ring-2 ring-fg ring-offset-2 ring-offset-surface")} style={{ background: c }} />
+          <div className="flex items-center gap-2 sm:ml-auto" role="group" aria-label="Kolor">
+            {INK.map((x) => (
+              <button
+                key={x.c}
+                type="button"
+                aria-label={x.name}
+                aria-pressed={color === x.c}
+                onClick={() => setColor(x.c)}
+                className={clsx("size-tap rounded-full border border-line-strong", color === x.c && "ring-2 ring-fg ring-offset-2 ring-offset-surface")}
+                style={{ background: x.c }}
+              />
             ))}
             <IconButton label="Cofnij" onClick={() => setShapes((s) => s.slice(0, -1))} disabled={!shapes.length}>
-              <Undo2 size={18} />
+              <Undo2 size={20} aria-hidden />
             </IconButton>
           </div>
         </div>
-        <canvas ref={canvasRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} className="w-full touch-none rounded-xl bg-black" />
+        <canvas ref={canvasRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} aria-label="Zdjęcie do oznaczenia – rysuj palcem lub myszą" className="w-full touch-none select-none rounded-control bg-fg" />
       </div>
     </Modal>
   );
@@ -321,13 +348,13 @@ export function AttachmentList({ files }: { files: FileRow[] }) {
   return (
     <ul className="flex flex-col gap-1.5">
       {files.map((f) => (
-        <li key={f.id} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
-          {isImage(f) ? <img src={fileUrl(f.id, "thumb")} className="h-8 w-8 rounded object-cover" alt="" /> : <FileText size={18} className="text-muted" />}
-          <a href={fileUrl(f.id, "original")} target="_blank" rel="noreferrer" className="flex-1 truncate hover:underline">
-            {f.name}
+        <li key={f.id} className="flex items-center gap-2 rounded-control border border-line bg-surface-2 py-1 pl-3 pr-1 text-base">
+          {isImage(f) ? <img src={fileUrl(f.id, "thumb")} width={36} height={36} className="size-9 rounded-tag object-cover" alt="" /> : <FileText size={20} className="text-muted" aria-hidden />}
+          <a href={fileUrl(f.id, "original")} target="_blank" rel="noreferrer" className="flex min-h-tap min-w-0 flex-1 items-center truncate hover:underline">
+            <span className="truncate">{f.name}</span>
           </a>
-          <IconButton label="Usuń plik" onClick={() => confirm("Usunąć plik?") && m.removeFile(f.id)}>
-            <Trash2 size={15} />
+          <IconButton label={`Usuń plik ${f.name}`} onClick={() => confirm("Usunąć plik?") && m.removeFile(f.id)}>
+            <Trash2 size={18} aria-hidden />
           </IconButton>
         </li>
       ))}

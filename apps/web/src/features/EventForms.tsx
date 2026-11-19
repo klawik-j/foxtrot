@@ -1,8 +1,8 @@
 import { ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router";
 import type { CalEvent, InputOf, Visit } from "@el/shared";
-import { Button, DictateButton, Field, Input, Modal, Select, Textarea } from "../components/ui";
-import { FormBody, FormFooter, Row, ScopeSelect, nn, useFormState } from "../components/formParts";
+import { Button, DictateButton, Field, Input, Modal, Select, Textarea, autoFocusDesktop, buttonClass } from "../components/ui";
+import { FormBody, FormFooter, Row, ScopeSelect, nn, useFormState, useTried } from "../components/formParts";
 import { uid } from "../lib/api";
 import { useData, useMutate } from "../lib/data";
 import { liveScopes, officeOf, scopeById } from "../lib/model";
@@ -23,8 +23,9 @@ export function EventForm({ event, defaults, onClose }: { event?: CalEvent; defa
   });
   const scope = scopeById(d, v.scopeId);
   const valid = v.title.trim() && v.date;
+  const [tried, attempt] = useTried();
   const save = () => {
-    if (!valid) return;
+    if (!valid) return attempt();
     const data = { ...v, title: v.title.trim(), startTime: nn(v.startTime), endTime: nn(v.endTime), location: nn(v.location), notes: nn(v.notes) };
     if (event) m.update("events", event.id, data);
     else m.create("events", data);
@@ -36,29 +37,29 @@ export function EventForm({ event, defaults, onClose }: { event?: CalEvent; defa
       onClose={onClose}
       title={event ? "Edytuj spotkanie" : "Nowe spotkanie"}
       footer={
-        <FormFooter onCancel={onClose} onDelete={event ? () => (m.remove("events", event.id), onClose()) : undefined} disabled={!valid}>
+        <FormFooter onCancel={onClose} onDelete={event ? () => (m.remove("events", event.id), onClose()) : undefined}>
           {v.title && v.date && (
             <a
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-sky-300 hover:bg-surface-2"
+              className={buttonClass({ variant: "ghost", className: "text-info" })}
               target="_blank"
               rel="noreferrer"
               href={googleCalendarUrl({ title: `[${scope?.name}] ${v.title}`, date: v.date, start: v.startTime, end: v.endTime, details: v.notes, location: v.location || scope?.address })}
             >
-              <ExternalLink size={15} /> Google Calendar
+              <ExternalLink size={18} aria-hidden /> Google Calendar
             </a>
           )}
         </FormFooter>
       }
     >
       <FormBody onSubmit={save}>
-        <Field label="Tytuł">
-          <Input autoFocus value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="np. Rada budowy" />
+        <Field label="Tytuł" error={tried && !v.title.trim() && "Wpisz tytuł spotkania"}>
+          <Input autoFocus={autoFocusDesktop} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="np. Rada budowy…" autoComplete="off" />
         </Field>
         <Field label="Biuro / budowa">
           <ScopeSelect value={v.scopeId} onChange={(id) => set("scopeId", id)} />
         </Field>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Data">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Field label="Data" className="col-span-2 sm:col-span-1" error={tried && !v.date && "Wybierz datę"}>
             <Input type="date" value={v.date} onChange={(e) => set("date", e.target.value)} />
           </Field>
           <Field label="Od">
@@ -69,7 +70,7 @@ export function EventForm({ event, defaults, onClose }: { event?: CalEvent; defa
           </Field>
         </div>
         <Field label="Miejsce">
-          <Input value={v.location} onChange={(e) => set("location", e.target.value)} placeholder={scope?.address ?? ""} />
+          <Input value={v.location} onChange={(e) => set("location", e.target.value)} placeholder={scope?.address ?? "np. biuro inwestora…"} autoComplete="off" />
         </Field>
         <Field label="Notatka">
           <Textarea value={v.notes} onChange={(e) => set("notes", e.target.value)} />
@@ -96,8 +97,9 @@ export function VisitForm({ visit, defaults, openAfterCreate, onClose }: { visit
     attendees: visit?.attendees ?? defaults?.attendees ?? "",
   });
   const valid = !!(v.scopeId && v.date && scopeById(d, v.scopeId)?.kind === "site");
+  const [tried, attempt] = useTried();
   const save = () => {
-    if (!valid) return;
+    if (!valid) return attempt();
     const data = { ...v, title: v.title.trim() || "Wizyta", time: nn(v.time), attendees: nn(v.attendees) };
     if (visit) {
       const { scopeId: _ignored, ...rest } = data;
@@ -115,22 +117,22 @@ export function VisitForm({ visit, defaults, openAfterCreate, onClose }: { visit
       open
       onClose={onClose}
       title={visit ? "Edytuj wizytę" : "Nowa wizyta na budowie"}
-      footer={<FormFooter onCancel={onClose} onDelete={visit ? () => (m.remove("visits", visit.id), onClose(), nav(`/s/${visit.scopeId}/wizyty`)) : undefined} disabled={!valid} />}
+      footer={<FormFooter onCancel={onClose} onDelete={visit ? () => (m.remove("visits", visit.id), onClose(), nav(`/s/${visit.scopeId}/wizyty`)) : undefined} />}
     >
       {sites.length === 0 && !visit ? (
-        <p className="text-muted">Najpierw dodaj budowę w zakładce INSPEKTOR.</p>
+        <p className="text-base text-muted">Najpierw dodaj budowę w zakładce Inspektor.</p>
       ) : (
         <FormBody onSubmit={save}>
           {!visit && (
-            <Field label="Budowa">
+            <Field label="Budowa" error={tried && scopeById(d, v.scopeId)?.kind !== "site" && "Wybierz budowę"}>
               <ScopeSelect sitesOnly value={v.scopeId} onChange={(id) => set("scopeId", id)} />
             </Field>
           )}
           <Field label="Tytuł wizyty">
-            <Input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="np. Odbiór tras kablowych" />
+            <Input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="np. Odbiór tras kablowych…" autoComplete="off" />
           </Field>
           <Row>
-            <Field label="Data">
+            <Field label="Data" error={tried && !v.date && "Wybierz datę"}>
               <Input type="date" value={v.date} onChange={(e) => set("date", e.target.value)} />
             </Field>
             <Field label="Godzina">
@@ -145,11 +147,11 @@ export function VisitForm({ visit, defaults, openAfterCreate, onClose }: { visit
             </Select>
           </Field>
           <Field label="Obecni (opcjonalnie)">
-            <Input value={v.attendees} onChange={(e) => set("attendees", e.target.value)} placeholder="np. kierownik robót, wykonawca" />
+            <Input value={v.attendees} onChange={(e) => set("attendees", e.target.value)} placeholder="np. kierownik robót, wykonawca…" autoComplete="off" />
           </Field>
           {visit && (
             <Button size="sm" variant="ghost" className="self-start" onClick={() => window.open(googleCalendarUrl({ title: `[${scopeById(d, v.scopeId)?.name}] Wizyta: ${v.title}`, date: v.date, start: v.time, location: scopeById(d, v.scopeId)?.address }), "_blank")}>
-              <ExternalLink size={15} /> Dodaj do Google Calendar
+              <ExternalLink size={18} aria-hidden /> Dodaj do Google Calendar
             </Button>
           )}
         </FormBody>

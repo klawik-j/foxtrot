@@ -11,12 +11,10 @@ export function TodosPage() {
   const [hidden, setHidden] = useStoredState<string[]>("todo-hidden", []);
   const visible = scopes.filter((s) => !hidden.includes(s.id)).map((s) => s.id);
   return (
-    <div className="flex flex-col gap-3">
-      <PageTitle title="LISTY TO DO" />
+    <div className="flex flex-col gap-5">
+      <PageTitle title="Listy to do" />
       <ScopeFilter scopes={scopes} hidden={hidden} onChange={setHidden} />
-      <div className="w-full max-w-3xl">
-        <AllTasks scopeIds={visible} />
-      </div>
+      <AllTasks scopeIds={visible} />
     </div>
   );
 }
