@@ -12,7 +12,8 @@ export function hashPassword(password: string) {
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
 
-export function verifyPassword(password: string, stored: string) {
+export function verifyPassword(password: string, stored: string | null) {
+  if (!stored) return false;
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
   const a = Buffer.from(hash, "hex");
@@ -30,6 +31,7 @@ export async function createSession(reply: FastifyReply, userId: string) {
     path: "/",
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     expires: expiresAt,
   });
 }

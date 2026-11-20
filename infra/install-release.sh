@@ -1,10 +1,16 @@
 #!/bin/bash
 # Installs releases/current.tgz on the instance. Uploaded and invoked by scripts/deploy.sh via SSM.
-#   install-release.sh <releases-bucket> [seed-password]
+#   [GOOGLE_CLIENT_ID=...] install-release.sh <releases-bucket> [seed-password]
 set -euo pipefail
 BUCKET=$1
 SEED_PASSWORD=${2:-}
 APP_DIR=/opt/elvision
+
+if [ -n "${GOOGLE_CLIENT_ID:-}" ]; then
+  sed -i '/^GOOGLE_CLIENT_ID=/d' /etc/elvision.env
+  echo "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" >> /etc/elvision.env
+fi
+
 set -a
 # shellcheck disable=SC1091
 . /etc/elvision.env

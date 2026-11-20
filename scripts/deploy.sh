@@ -3,6 +3,7 @@
 #
 #   scripts/deploy.sh                    deploy current working tree
 #   SEED_PASSWORD=... scripts/deploy.sh  also create the demo user (demo@example.com)
+#   GOOGLE_CLIENT_ID=... scripts/deploy.sh  set the Google sign-in client ID on the instance (kept when unset)
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -43,7 +44,12 @@ done
 
 # Wait until first-boot provisioning (cloud-init) has finished.
 INSTALLER=/opt/elvision/bin/install-release.sh
-CMD="cloud-init status --wait >/dev/null 2>&1 || true; aws s3 cp s3://$BUCKET/releases/install-release.sh $INSTALLER --only-show-errors && chmod 755 $INSTALLER && $INSTALLER $BUCKET ${SEED_PASSWORD:-}"
+INSTALL_ENV=""
+if [ -n "${GOOGLE_CLIENT_ID:-}" ]; then
+  [[ "$GOOGLE_CLIENT_ID" =~ ^[A-Za-z0-9.-]+\.apps\.googleusercontent\.com$ ]] || { echo "invalid GOOGLE_CLIENT_ID"; exit 1; }
+  INSTALL_ENV="GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID "
+fi
+CMD="cloud-init status --wait >/dev/null 2>&1 || true; aws s3 cp s3://$BUCKET/releases/install-release.sh $INSTALLER --only-show-errors && chmod 755 $INSTALLER && $INSTALL_ENV$INSTALLER $BUCKET ${SEED_PASSWORD:-}"
 
 echo "==> install release"
 CMD_ID=$(aws ssm send-command --region "$REGION" --instance-ids "$INSTANCE" \

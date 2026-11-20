@@ -86,6 +86,8 @@ jobs:
         run: terraform apply -lock-timeout=5m -auto-approve tfplan
 
       - name: Build and deploy release
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: scripts/deploy.sh
 
       - name: Invalidate CloudFront cache

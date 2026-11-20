@@ -7,6 +7,7 @@ import { useAppDataQuery } from "./lib/data";
 import { officeOf } from "./lib/model";
 import { useData } from "./lib/data";
 import { LoginPage } from "./pages/LoginPage";
+import { PrivacyPage, TermsPage } from "./pages/LegalPages";
 import { HomePage } from "./pages/HomePage";
 import { SitesPage } from "./pages/SitesPage";
 import { ScopePage } from "./pages/ScopePage";
@@ -49,6 +50,8 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route
         path="/s/:scopeId/wizyty/:visitId/raport"
         element={
