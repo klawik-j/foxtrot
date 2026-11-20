@@ -3,13 +3,15 @@ import { db } from "../db/client.js";
 import { scopes, taskLists, users } from "../db/schema.js";
 import { hashPassword, token } from "./auth.js";
 
-export async function createUser(email: string, name: string, password: string) {
+/** `password` is null for accounts that sign in with Google only. */
+export async function createUser(email: string, name: string, password: string | null, googleSub?: string) {
   const id = randomUUID();
   await db.insert(users).values({
     id,
     email: email.trim().toLowerCase(),
     name: name.trim() || email,
-    passwordHash: hashPassword(password),
+    passwordHash: password === null ? null : hashPassword(password),
+    googleSub,
     icsToken: token(18),
   });
   const officeId = randomUUID();

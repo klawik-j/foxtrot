@@ -56,6 +56,15 @@ npm start               # single process, API serves the web app on :3001
 
 Migrations run on API startup. Schema changes: edit `apps/api/src/db/schema.ts`, then `npm run db:generate -w @el/api`.
 
+### Google sign-in
+
+Optional "Sign in with Google" next to email/password ([Google Identity Services](https://developers.google.com/identity/gsi/web) button; the API verifies the ID token with `jose`). Set `GOOGLE_CLIENT_ID` to enable it; without it the button is hidden.
+
+- Google Cloud project `foxtrot`, Google Auth Platform: External, published, scopes `openid email profile` only (no app review needed). Branding: home page `/`, privacy policy `/privacy`, terms `/terms`, no logo.
+- OAuth client (Web application), authorized JavaScript origins: `http://localhost`, `http://localhost:5173`, `http://localhost:3001`, production URL. No redirect URIs or client secret are used.
+- Anyone with a verified Google email can sign in; a new account (with the default office scope) is created on first sign-in. A Google email that already belongs to a password account is rejected, not linked.
+- Production: repository variable `GOOGLE_CLIENT_ID` → `scripts/deploy.sh` → `/etc/elvision.env` on the instance. If the CloudFront URL changes, add it to the client's origins and the authorized domains.
+
 ## Deployment (AWS)
 
 ```mermaid
@@ -90,6 +99,7 @@ terraform -chdir=infra apply           # infrastructure (first boot provisioning
 npm run deploy                         # build, upload, install via SSM (~20 s if lockfile unchanged)
 # normally both run in CI on merge to master (see CI/CD)
 SEED_PASSWORD=... npm run deploy       # additionally create the demo user
+GOOGLE_CLIENT_ID=... npm run deploy    # set/replace the Google sign-in client ID on the instance
 terraform -chdir=infra output url
 ```
 
@@ -114,7 +124,7 @@ flowchart TD
 | `.github/workflows/plan.yaml` | pull request | `foxtrot-gha-plan`: `ReadOnlyAccess` + state |
 | `.github/workflows/deploy.yaml` | push to `master`, manual | `foxtrot-gha-deploy`: scoped to `foxtrot-*` resources |
 
-No long-lived AWS keys; roles are created by [`infra/bootstrap`](infra/bootstrap/README.md). Repository variables: `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `AWS_REGION`, `TF_STATE_BUCKET`.
+No long-lived AWS keys; roles are created by [`infra/bootstrap`](infra/bootstrap/README.md). Repository variables: `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `AWS_REGION`, `TF_STATE_BUCKET`, `GOOGLE_CLIENT_ID`.
 
 ### Monthly cost (1 user, on-demand, eu-central-1)
 
@@ -152,6 +162,8 @@ Excludes VAT. A 1-year Savings Plan lowers EC2 to ~$2.2. The public IPv4 address
 | Method | Path | |
 |---|---|---|
 | POST | `/api/auth/register\|login\|logout` | cookie session |
+| POST | `/api/auth/google` | sign in with a Google ID token (`{ credential }`) |
+| GET | `/api/auth/config` | public client config (`googleClientId`) |
 | GET, PATCH | `/api/auth/me` | |
 | GET | `/api/data` | full dataset of current user |
 | POST | `/api/:entity` | create |
@@ -177,6 +189,6 @@ Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, wait
 
 ## Not in scope (POC)
 
-- Production auth (Cognito / OAuth), CSRF, rate limiting, upload validation.
+- Linking Google to an existing password account, CSRF, rate limiting, upload validation.
 - Two-way Google Calendar sync, push notifications, offline mode.
 - Budget alarm, custom domain, required reviewer (GitHub Environment) before apply.

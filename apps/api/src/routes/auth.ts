@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "../db/client.js";
 import { sessions, users } from "../db/schema.js";
 import { createSession, SESSION_COOKIE, token, verifyPassword } from "../lib/auth.js";
+import { findOrCreateGoogleUser, googleClientId, verifyGoogleCredential } from "../lib/google.js";
 import { createUser } from "../lib/users.js";
 
 const credentials = z.object({
@@ -30,6 +31,15 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(401).send({ error: "Nieprawidłowy e-mail lub hasło" });
     }
     await createSession(reply, user.id);
+    return { ok: true };
+  });
+
+  app.get("/api/auth/config", async () => ({ googleClientId: googleClientId() }));
+
+  app.post("/api/auth/google", async (req, reply) => {
+    const { credential } = z.object({ credential: z.string().min(1).max(8192) }).parse(req.body);
+    const userId = await findOrCreateGoogleUser(await verifyGoogleCredential(credential));
+    await createSession(reply, userId);
     return { ok: true };
   });
 

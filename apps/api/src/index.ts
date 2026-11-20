@@ -14,7 +14,7 @@ import { entityRoutes } from "./routes/entities.js";
 import { fileRoutes } from "./routes/files.js";
 import { icsRoutes } from "./routes/ics.js";
 
-const PUBLIC_API = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/calendar/", "/api/health"];
+const PUBLIC_API = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/config", "/api/auth/google", "/api/calendar/", "/api/health"];
 
 export async function buildApp() {
   const app = Fastify({ logger: { level: process.env.LOG_LEVEL || "info" }, bodyLimit: 5 * 1024 * 1024 });

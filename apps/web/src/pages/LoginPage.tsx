@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Zap } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button, Field, Input } from "../components/ui";
+import { GoogleSignInButton } from "../components/GoogleSignIn";
 import { api } from "../lib/api";
 
 export function LoginPage() {
@@ -11,9 +12,24 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [googleError, setGoogleError] = useState("");
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   const nav = useNavigate();
+
+  const signInWithGoogle = async (credential: string) => {
+    setBusy(true);
+    setGoogleError("");
+    try {
+      await api("/api/auth/google", { method: "POST", json: { credential } });
+      await qc.resetQueries();
+      nav("/", { replace: true });
+    } catch (err) {
+      setGoogleError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,16 +104,31 @@ export function LoginPage() {
           <Button type="submit" variant="primary" busy={busy} className="w-full">
             {busy ? (mode === "login" ? "Logowanie…" : "Tworzenie konta…") : mode === "login" ? "Zaloguj" : "Utwórz konto"}
           </Button>
+          <GoogleSignInButton mode={mode} onCredential={signInWithGoogle} onError={setGoogleError} />
+          {googleError && (
+            <p role="alert" className="-mt-2 text-center text-sm font-medium text-danger">
+              {googleError}
+            </p>
+          )}
           <button
             type="button"
             className="min-h-tap text-base font-semibold text-fg underline-offset-4 hover:underline"
             onClick={() => {
               setMode(mode === "login" ? "register" : "login");
               setError("");
+              setGoogleError("");
             }}
           >
             {mode === "login" ? "Nie masz konta? Załóż je" : "Masz już konto? Zaloguj się"}
           </button>
+          <nav className="flex justify-center gap-4 text-sm text-muted" aria-label="Informacje prawne">
+            <Link to="/privacy" className="underline-offset-4 hover:underline">
+              Polityka prywatności
+            </Link>
+            <Link to="/terms" className="underline-offset-4 hover:underline">
+              Regulamin
+            </Link>
+          </nav>
         </form>
       </div>
     </div>

@@ -17,7 +17,8 @@ export const users = pgTable("users", {
   id: text().primaryKey(),
   email: text().notNull().unique(),
   name: text().notNull(),
-  passwordHash: text().notNull(),
+  passwordHash: text(),
+  googleSub: text().unique(),
   icsToken: text().notNull().unique(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
