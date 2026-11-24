@@ -1,14 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ClipboardCheck, Copy, LogOut, Palette, Plus, RefreshCw, Smartphone, User } from "lucide-react";
+import { CalendarDays, Copy, LogOut, Palette, RefreshCw, Smartphone, User } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import type { ChecklistTemplate } from "@el/shared";
 import { Button, Card, Chips, Field, Input, PageTitle, Section } from "../components/ui";
 import { api } from "../lib/api";
 import { useData, useMutate } from "../lib/data";
 import { useTheme, type ThemePref } from "../lib/theme";
 import { useToast } from "../lib/toast";
-import { TemplateForm, TemplatesList } from "../features/Checklists";
 
 const titled = (Icon: typeof User, text: string) => (
   <span className="flex items-center gap-2">
@@ -24,7 +22,6 @@ export function SettingsPage() {
   const toast = useToast();
   const [name, setName] = useState(d.user.name);
   const [saving, setSaving] = useState(false);
-  const [tpl, setTpl] = useState<ChecklistTemplate | "new" | null>(null);
   const [theme, setTheme] = useTheme();
   const icsUrl = `${window.location.origin}/api/calendar/${d.user.icsToken}.ics`;
 
@@ -146,34 +143,10 @@ export function SettingsPage() {
               </Button>
             </Card>
           </Section>
-
-          <Section
-            title={titled(ClipboardCheck, "Szablony checklist")}
-            actions={
-              <Button size="sm" icon={<Plus size={20} aria-hidden />} onClick={() => setTpl("new")}>
-                Szablon
-              </Button>
-            }
-          >
-            <TemplatesList onEdit={setTpl} />
-          </Section>
         </div>
       </div>
 
       <p className="text-center text-sm text-muted">EL-VISION · wersja {__APP_VERSION__}</p>
-
-      {tpl && (
-        <TemplateForm
-          template={tpl === "new" ? undefined : tpl}
-          onClose={() => setTpl(null)}
-          onSave={(n, items) => {
-            if (tpl === "new") m.create("checklistTemplates", { name: n, items });
-            else m.update("checklistTemplates", tpl.id, { name: n, items });
-            setTpl(null);
-          }}
-          onDelete={tpl !== "new" ? () => (m.remove("checklistTemplates", tpl.id), setTpl(null)) : undefined}
-        />
-      )}
     </div>
   );
 }

@@ -15,6 +15,13 @@
       "when": 1795181208476,
       "tag": "0001_google_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795538261775,
+      "tag": "0002_remove_checklists",
+      "breakpoints": true
     }
   ]
 }

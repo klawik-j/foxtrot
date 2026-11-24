@@ -15,7 +15,6 @@ export function VisitReportPage() {
   const scope = scopeById(d, visit.scopeId)!;
   const photos = d.files.filter((f) => f.visitId === visit.id && !f.defectId && f.mime.startsWith("image/"));
   const defects = [...defectsOfVisit(d, visit.id), ...carriedDefects(d, visit)];
-  const checklists = d.checklists.filter((c) => c.visitId === visit.id);
   const statusAtVisit = (defectId: string, fallback: keyof typeof defectStatusLabel) => {
     const ev = d.defectEvents.filter((e) => e.defectId === defectId && e.visitId === visit.id && e.toStatus).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return (ev?.toStatus ?? fallback) as keyof typeof defectStatusLabel;
@@ -148,19 +147,6 @@ export function VisitReportPage() {
             </div>
           </>
         )}
-
-        {checklists.map((c) => (
-          <div key={c.id} className="break-inside-avoid">
-            <H>Checklista: {c.name}</H>
-            <ul>
-              {c.items.map((i) => (
-                <li key={i.id} className="flex gap-2">
-                  <span className="font-mono">{i.checked ? "☑" : "☐"}</span> {i.text}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
 
         <footer className="mt-10 flex justify-between border-t border-neutral-300 pt-3 text-[11px] text-neutral-500">
           <span>EL-VISION · {d.user.name}</span>

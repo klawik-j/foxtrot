@@ -138,7 +138,7 @@ export async function entityRoutes(app: FastifyInstance) {
     const parsed = entitySchemas[entity].partial().parse(raw) as Record<string, unknown>;
     const patch = toDb(pickPresent(parsed, raw));
     delete patch.id;
-    // Lists and visits own child records (tasks, defects, checklists, photos) – they cannot move between scopes.
+    // Lists and visits own child records (tasks, defects, photos) – they cannot move between scopes.
     if (entity === "taskLists" || entity === "visits") delete patch.scopeId;
     if ("scopeId" in patch && !(await ownsScope(ownerId, patch.scopeId))) return reply.code(403).send({ error: "Brak dostępu" });
 

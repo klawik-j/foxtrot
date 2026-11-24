@@ -187,34 +187,6 @@ export const waiting = pgTable(
   (t) => [index().on(t.ownerId)],
 );
 
-export const checklistTemplates = pgTable(
-  "checklist_templates",
-  {
-    ...base(),
-    name: text().notNull(),
-    description: text(),
-    items: jsonb().$type<string[]>().notNull().default(sql`'[]'::jsonb`),
-  },
-  (t) => [index().on(t.ownerId)],
-);
-
-export const checklists = pgTable(
-  "checklists",
-  {
-    ...base(),
-    scopeId: scopeRef(),
-    templateId: text().references(() => checklistTemplates.id, { onDelete: "set null" }),
-    visitId: text().references(() => visits.id, { onDelete: "set null" }),
-    name: text().notNull(),
-    date: text(),
-    items: jsonb()
-      .$type<{ id: string; text: string; checked: boolean; note?: string | null }[]>()
-      .notNull()
-      .default(sql`'[]'::jsonb`),
-  },
-  (t) => [index().on(t.ownerId)],
-);
-
 export const contacts = pgTable(
   "contacts",
   {
@@ -310,8 +282,6 @@ export const entityTables = {
   defects,
   defectEvents,
   waiting,
-  checklistTemplates,
-  checklists,
   contacts,
   invoices,
   documents,

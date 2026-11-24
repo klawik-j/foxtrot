@@ -21,9 +21,6 @@ export type Visit = RowOf<"visits">;
 export type Defect = RowOf<"defects">;
 export type DefectEvent = RowOf<"defectEvents">;
 export type WaitingItem = RowOf<"waiting">;
-export type ChecklistTemplate = RowOf<"checklistTemplates">;
-export type Checklist = RowOf<"checklists">;
-export type ChecklistItem = Checklist["items"][number];
 export type Contact = RowOf<"contacts">;
 export type Invoice = RowOf<"invoices">;
 export type DocumentLink = RowOf<"documents">;
@@ -61,8 +58,6 @@ export interface AppData {
   defects: Defect[];
   defectEvents: DefectEvent[];
   waiting: WaitingItem[];
-  checklistTemplates: ChecklistTemplate[];
-  checklists: Checklist[];
   contacts: Contact[];
   invoices: Invoice[];
   documents: DocumentLink[];

@@ -130,30 +130,6 @@ export const waitingInput = z.object({
   notes: optText,
 });
 
-export const checklistTemplateInput = z.object({
-  id: z.string().optional(),
-  name: z.string().trim().min(1, "Podaj nazwę szablonu"),
-  description: optText,
-  items: z.array(z.string()).default([]),
-});
-
-export const checklistItem = z.object({
-  id: z.string(),
-  text: z.string(),
-  checked: z.boolean().default(false),
-  note: optText,
-});
-
-export const checklistInput = z.object({
-  id: z.string().optional(),
-  scopeId: z.string().min(1),
-  templateId: optId,
-  visitId: optId,
-  name: z.string().trim().min(1, "Podaj nazwę"),
-  date: optDate,
-  items: z.array(checklistItem).default([]),
-});
-
 export const contactInput = z.object({
   id: z.string().optional(),
   scopeId: z.string().min(1),
@@ -210,8 +186,6 @@ export const entitySchemas = {
   defects: defectInput,
   defectEvents: defectEventInput,
   waiting: waitingInput,
-  checklistTemplates: checklistTemplateInput,
-  checklists: checklistInput,
   contacts: contactInput,
   invoices: invoiceInput,
   documents: documentInput,

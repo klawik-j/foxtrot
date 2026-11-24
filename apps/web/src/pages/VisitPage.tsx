@@ -7,7 +7,6 @@ import { PhotoGrid, UploadButton } from "../components/Files";
 import { useData, useMutate } from "../lib/data";
 import { fmtDayShort, today } from "../lib/dates";
 import { carriedDefects, defectsOfVisit, scopeById, visitPreparation } from "../lib/model";
-import { ChecklistsSection } from "../features/Checklists";
 import { DefectRow } from "../features/Defects";
 import { TaskRow } from "../features/Tasks";
 import { useForms } from "../features/forms";
@@ -194,10 +193,6 @@ function VisitView({ visitId }: { visitId: string }) {
               ))}
             </Section>
           )}
-
-          <Section title="Checklisty">
-            <ChecklistsSection scopeId={scope.id} visitId={visit.id} />
-          </Section>
 
           {visitTasks.length > 0 && (
             <Section title="Wykonane punkty tej wizyty">

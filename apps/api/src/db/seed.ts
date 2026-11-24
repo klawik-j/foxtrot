@@ -95,20 +95,6 @@ await db.insert(t.waiting).values([
   { id: id(), ownerId, scopeId: officeId, what: "Podkłady architektoniczne – Projekt X", fromWhom: "Biuro architektoniczne (demo)", dueDate: day(-1) },
 ]);
 
-const templateId = id();
-const templateItems = ["Oznaczenia obwodów w rozdzielnicy", "Ciągłość przewodów ochronnych", "Test wyłączników RCD", "Trasy kablowe – mocowania", "Dokumentacja powykonawcza"];
-await db.insert(t.checklistTemplates).values({ id: templateId, ownerId, name: "Odbiór rozdzielnicy", items: templateItems });
-await db.insert(t.checklists).values({
-  id: id(),
-  ownerId,
-  scopeId: siteA.scopeId,
-  templateId,
-  visitId: lastVisit,
-  name: "Odbiór rozdzielnicy – RL-14",
-  date: day(-7),
-  items: templateItems.map((text, i) => ({ id: id(), text, checked: i < 2 })),
-});
-
 await db.insert(t.contacts).values([
   { id: id(), ownerId, scopeId: siteA.scopeId, name: "Jan Przykładowy", company: "Wykonawca A sp. z o.o.", role: "Kierownik robót elektrycznych", phone: "+48 000 000 001", email: "kierownik@example.com" },
   { id: id(), ownerId, scopeId: siteA.scopeId, name: "Anna Testowa", company: "Inwestor Demo sp. z o.o.", role: "Inwestor – koordynator", phone: "+48 000 000 002" },

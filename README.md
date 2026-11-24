@@ -155,7 +155,7 @@ Excludes VAT. A 1-year Savings Plan lowers EC2 to ~$2.2. The public IPv4 address
 
 ## Data model
 
-`users`, `sessions`, `scopes` (`kind: office | site`), `task_lists`, `tasks`, `events`, `visits`, `defects`, `defect_events`, `waiting_items`, `checklist_templates`, `checklists`, `contacts`, `invoices`, `documents`, `notes`, `files`. All rows are scoped by `owner_id`.
+`users`, `sessions`, `scopes` (`kind: office | site`), `task_lists`, `tasks`, `events`, `visits`, `defects`, `defect_events`, `waiting_items`, `contacts`, `invoices`, `documents`, `notes`, `files`. All rows are scoped by `owner_id`.
 
 ## API
 
@@ -174,16 +174,16 @@ Excludes VAT. A 1-year Savings Plan lowers EC2 to ~$2.2. The public IPv4 address
 | GET | `/api/calendar/:token.ics` | public ICS feed |
 | GET | `/api/health` | |
 
-Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, waiting, checklistTemplates, checklists, contacts, invoices, documents, notes`.
+Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, waiting, contacts, invoices, documents, notes`.
 
 ## Features
 
 - Scopes: office + construction sites, per-scope color, status (planned / active / completed), archive, trash.
 - Tasks: multiple lists per scope, due dates with warn (≤2 days) / overdue highlighting.
 - Calendar: aggregated month/list view, scope filters, events, visits, task deadlines.
-- Visits: autosaved notes, photos (server-side thumbnails), photo annotation (saved as copy), checklists, printable report.
+- Visits: autosaved notes, photos (server-side thumbnails), photo annotation (saved as copy), printable report.
 - Defects: status workflow (to fix → to check → closed), location fields, before/after photos, history linked to visits.
-- Next-visit preparation, waiting-for items, reusable checklist templates, contacts, document revisions.
+- Next-visit preparation, waiting-for items, contacts, document revisions.
 - Invoices: planned → issued → paid, overdue detection, monthly recurrence.
 - Global search, quick add, ICS subscription (Google/Apple Calendar).
 

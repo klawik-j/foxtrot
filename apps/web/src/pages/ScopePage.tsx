@@ -1,4 +1,4 @@
-import { Archive, CalendarDays, ClipboardCheck, Clock, FileText, HardHat, Info, ListChecks, ListTodo, Navigation, Receipt, StickyNote, Trash2, Users, Zap } from "lucide-react";
+import { Archive, CalendarDays, Clock, FileText, HardHat, Info, ListChecks, ListTodo, Navigation, Receipt, StickyNote, Trash2, Users, Zap } from "lucide-react";
 import clsx from "clsx";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import type { Scope } from "@el/shared";
@@ -8,7 +8,6 @@ import { useData } from "../lib/data";
 import { fmtDayShort, plural } from "../lib/dates";
 import { invoiceOverdue, nextVisitOf, openDefects, siteSummary } from "../lib/model";
 import { CalendarView } from "../features/CalendarView";
-import { ChecklistsSection } from "../features/Checklists";
 import { ContactsSection } from "../features/Contacts";
 import { DocumentsSection } from "../features/Documents";
 import { InvoicesSection } from "../features/Invoices";
@@ -26,7 +25,6 @@ const officeSections: SectionDef[] = [
   { id: "kalendarz", label: "Kalendarz", icon: CalendarDays },
   { id: "notatki", label: "Notatki", icon: StickyNote },
   { id: "czekam", label: "Czekam na…", icon: Clock },
-  { id: "checklisty", label: "Checklisty", icon: ClipboardCheck },
   { id: "kontakty", label: "Kontakty", icon: Users },
 ];
 
@@ -37,7 +35,6 @@ const siteSections: SectionDef[] = [
   { id: "wizyty", label: "Wizyty i notatki", icon: HardHat },
   { id: "nastepna", label: "Na następną wizytę", icon: ListChecks },
   { id: "czekam", label: "Czekam na…", icon: Clock },
-  { id: "checklisty", label: "Checklisty", icon: ClipboardCheck },
   { id: "kontakty", label: "Kontakty", icon: Users },
   { id: "faktury", label: "Faktury", icon: Receipt },
   { id: "dokumenty", label: "Dokumenty", icon: FileText },
@@ -62,7 +59,6 @@ export function ScopePage() {
       {current?.id === "kalendarz" && <CalendarView scopeIds={[scope.id]} />}
       {current?.id === "notatki" && <NotesSection scopeId={scope.id} />}
       {current?.id === "czekam" && <WaitingSection scopeId={scope.id} />}
-      {current?.id === "checklisty" && <ChecklistsSection scopeId={scope.id} />}
       {current?.id === "kontakty" && <ContactsSection scopeId={scope.id} />}
       {current?.id === "wizyty" && <VisitsSection scopeId={scope.id} />}
       {current?.id === "nastepna" && <NextVisitSection scopeId={scope.id} />}
@@ -173,7 +169,6 @@ function Overview({ scope, sections }: { scope: Scope; sections: SectionDef[] })
     })(),
     notatki: plural(d.notes.filter((n) => n.scopeId === scope.id).length, "notatka", "notatki", "notatek"),
     czekam: sum.waiting ? plural(sum.waiting, "otwarta sprawa", "otwarte sprawy", "otwartych spraw") : "nic",
-    checklisty: plural(d.checklists.filter((c) => c.scopeId === scope.id).length, "lista", "listy", "list"),
     kontakty: plural(d.contacts.filter((c) => c.scopeId === scope.id).length, "osoba", "osoby", "osób"),
     wizyty: plural(openDefects(d, scope.id).length, "otwarta usterka", "otwarte usterki", "otwartych usterek"),
     nastepna: next ? `${fmtDayShort(next.date)}${next.time ? ` ${next.time}` : ""}` : "brak terminu",
