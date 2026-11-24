@@ -5,9 +5,8 @@ import { Card, EmptyState, Field, Input, PageTitle, ScopeTag, Section, autoFocus
 import { useData } from "../lib/data";
 import { fmtDate } from "../lib/dates";
 import { scopeById } from "../lib/model";
+import { matchesAll, norm, parseQuery } from "../lib/search";
 import { useForms, type FormReq } from "../features/forms";
-
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
 
 type Hit = { key: string; type: string; title: string; snippet?: string; scope?: Scope; date?: string | null; open?: () => void; to?: string };
 
@@ -17,11 +16,8 @@ export function SearchPage() {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
-  const terms = norm(q).split(/\s+/).filter(Boolean);
-  const match = (...fields: (string | null | undefined)[]) => {
-    const hay = norm(fields.filter(Boolean).join(" "));
-    return terms.length > 0 && terms.every((t) => hay.includes(t));
-  };
+  const terms = parseQuery(q);
+  const match = (...fields: (string | null | undefined)[]) => matchesAll(terms, ...fields);
   const snippet = (text?: string | null) => {
     if (!text) return undefined;
     const i = norm(text).indexOf(terms[0] ?? "");
