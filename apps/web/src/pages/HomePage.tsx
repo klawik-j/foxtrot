@@ -4,12 +4,11 @@ import { Link } from "react-router";
 import { EmptyState, Section, ShowMore } from "../components/ui";
 import { useData } from "../lib/data";
 import { addDaysISO, fmtDateLong, plural, today } from "../lib/dates";
-import { invoiceOverdue, liveScopeIds, liveScopes, officeOf, openDefects } from "../lib/model";
+import { invoiceOverdue, liveScopeIds, liveScopes, officeOf } from "../lib/model";
 import { AgendaItem, useCalendarItems } from "../features/calendarItems";
 import { useForms } from "../features/forms";
 import { TaskRow } from "../features/Tasks";
 import { WaitingRow } from "../features/Waiting";
-import { DefectRow } from "../features/Defects";
 import { InvoiceRow } from "../features/Invoices";
 
 function Tile({ to, title, color, icon: Icon, info, alert }: { to: string; title: string; color: string; icon: typeof Briefcase; info: string; alert?: string | false }) {
@@ -39,7 +38,6 @@ export function HomePage() {
   const items = useCalendarItems({ showTasks: false });
 
   const openTasks = d.tasks.filter((x) => !x.done && live.has(x.scopeId));
-  const openDefectsAll = d.defects.filter((x) => live.has(x.scopeId) && x.status !== "closed");
   const openWaiting = d.waiting.filter((x) => live.has(x.scopeId) && !x.done);
   const liveInvoices = d.invoices.filter((i) => live.has(i.scopeId));
 
@@ -51,7 +49,6 @@ export function HomePage() {
   type Entry = { key: string; date: string; node: ReactNode };
   const overdue: Entry[] = [
     ...openTasks.filter((x) => x.dueDate && x.dueDate < t).map((x) => ({ key: x.id, date: x.dueDate!, node: <TaskRow key={x.id} task={x} /> })),
-    ...openDefectsAll.filter((x) => x.dueDate && x.dueDate < t).map((x) => ({ key: x.id, date: x.dueDate!, node: <DefectRow key={x.id} defect={x} showScope /> })),
     ...openWaiting.filter((x) => x.dueDate && x.dueDate < t).map((x) => ({ key: x.id, date: x.dueDate!, node: <WaitingRow key={x.id} item={x} showScope /> })),
     ...liveInvoices.filter(invoiceOverdue).map((x) => ({ key: x.id, date: x.paymentDue!, node: <InvoiceRow key={x.id} invoice={x} showScope /> })),
   ].sort((a, b) => a.date.localeCompare(b.date));
@@ -59,9 +56,6 @@ export function HomePage() {
   // Upcoming 7 days (excluding today)
   const upcoming: Entry[] = [
     ...openTasks.filter((x) => x.dueDate && x.dueDate > t && x.dueDate <= week).map((x) => ({ key: x.id, date: x.dueDate!, node: <TaskRow key={x.id} task={x} /> })),
-    ...openDefectsAll
-      .filter((x) => x.dueDate && x.dueDate >= t && x.dueDate <= week)
-      .map((x) => ({ key: x.id, date: x.dueDate!, node: <DefectRow key={x.id} defect={x} showScope /> })),
     ...openWaiting
       .filter((x) => x.dueDate && x.dueDate >= t && x.dueDate <= week)
       .map((x) => ({ key: x.id, date: x.dueDate!, node: <WaitingRow key={x.id} item={x} showScope /> })),
@@ -71,7 +65,6 @@ export function HomePage() {
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   const officeOpen = openTasks.filter((x) => x.scopeId === office.id);
-  const siteDefects = sites.reduce((n, s) => n + openDefects(d, s.id).length, 0);
   const weekItems = items.filter((i) => i.date > t && i.date <= week).length;
 
   return (
@@ -89,7 +82,6 @@ export function HomePage() {
           color="var(--color-status-closed)"
           icon={HardHat}
           info={plural(sites.length, "budowa", "budowy", "budów")}
-          alert={siteDefects > 0 && plural(siteDefects, "otwarta usterka", "otwarte usterki", "otwartych usterek")}
         />
         <Tile
           to="/kalendarz"
