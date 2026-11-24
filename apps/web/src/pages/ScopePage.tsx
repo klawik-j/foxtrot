@@ -31,8 +31,9 @@ const officeSections: SectionDef[] = [
 ];
 
 const siteSections: SectionDef[] = [
-  { id: "zadania", label: "Zadania", icon: ListTodo },
+  { id: "dane", label: "Dane budowy", icon: Info },
   { id: "kalendarz", label: "Kalendarz", icon: CalendarDays },
+  { id: "zadania", label: "Zadania", icon: ListTodo },
   { id: "wizyty", label: "Wizyty i notatki", icon: HardHat },
   { id: "nastepna", label: "Na następną wizytę", icon: ListChecks },
   { id: "czekam", label: "Czekam na…", icon: Clock },
@@ -40,7 +41,6 @@ const siteSections: SectionDef[] = [
   { id: "kontakty", label: "Kontakty", icon: Users },
   { id: "faktury", label: "Faktury", icon: Receipt },
   { id: "dokumenty", label: "Dokumenty", icon: FileText },
-  { id: "dane", label: "Dane budowy", icon: Info },
 ];
 
 export function ScopePage() {
