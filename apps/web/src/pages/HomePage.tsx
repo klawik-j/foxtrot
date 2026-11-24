@@ -98,7 +98,7 @@ export function HomePage() {
           icon={CalendarDays}
           info={weekItems ? `${plural(weekItems, "wpis", "wpisy", "wpisów")} w 7 dni` : "pusty tydzień"}
         />
-        <Tile to="/zadania" title="Listy to do" color="var(--color-accent)" icon={ListTodo} info={plural(openTasks.length, "otwarte", "otwarte", "otwartych")} />
+        <Tile to="/zadania" title="Zadania" color="var(--color-accent)" icon={ListTodo} info={plural(openTasks.length, "otwarte", "otwarte", "otwartych")} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-x-10">

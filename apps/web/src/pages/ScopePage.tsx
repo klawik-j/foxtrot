@@ -22,7 +22,7 @@ import { useForms } from "../features/forms";
 type SectionDef = { id: string; label: string; icon: typeof ListTodo; badge?: (s: Scope) => string | number | undefined };
 
 const officeSections: SectionDef[] = [
-  { id: "zadania", label: "Listy to do", icon: ListTodo },
+  { id: "zadania", label: "Zadania", icon: ListTodo },
   { id: "kalendarz", label: "Kalendarz", icon: CalendarDays },
   { id: "notatki", label: "Notatki", icon: StickyNote },
   { id: "czekam", label: "Czekam na…", icon: Clock },
@@ -31,7 +31,7 @@ const officeSections: SectionDef[] = [
 ];
 
 const siteSections: SectionDef[] = [
-  { id: "zadania", label: "Listy to do", icon: ListTodo },
+  { id: "zadania", label: "Zadania", icon: ListTodo },
   { id: "kalendarz", label: "Kalendarz", icon: CalendarDays },
   { id: "wizyty", label: "Wizyty i notatki", icon: HardHat },
   { id: "nastepna", label: "Na następną wizytę", icon: ListChecks },

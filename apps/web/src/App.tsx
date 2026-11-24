@@ -14,7 +14,7 @@ import { ScopePage } from "./pages/ScopePage";
 import { VisitPage } from "./pages/VisitPage";
 import { VisitReportPage } from "./pages/VisitReportPage";
 import { CalendarPage } from "./pages/CalendarPage";
-import { TodosPage } from "./pages/TodosPage";
+import { TasksPage } from "./pages/TasksPage";
 import { SearchPage } from "./pages/SearchPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
@@ -75,7 +75,7 @@ export function App() {
         <Route path="s/:scopeId/wizyty/:visitId" element={<VisitPage />} />
         <Route path="s/:scopeId/:section?" element={<ScopePage />} />
         <Route path="kalendarz" element={<CalendarPage />} />
-        <Route path="zadania" element={<TodosPage />} />
+        <Route path="zadania" element={<TasksPage />} />
         <Route path="szukaj" element={<SearchPage />} />
         <Route path="ustawienia" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
