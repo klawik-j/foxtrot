@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { CheckCircle2, Paperclip, Plus, Repeat, Send } from "lucide-react";
+import { CheckCircle2, Paperclip, Plus, Receipt, Repeat, Send } from "lucide-react";
 import { useState } from "react";
 import type { Invoice } from "@el/shared";
 import { Badge, Button, DisclosureButton, DueBadge, ListRow, ScopeTag, Section } from "../components/ui";
@@ -72,7 +72,8 @@ function Stat({ label, value, className }: { label: string; value: number; class
   );
 }
 
-export function InvoiceRow({ invoice: i, showScope }: { invoice: Invoice; showScope?: boolean }) {
+/** `highlight` marks the row as an invoice when it's listed among other kinds of items (e.g. tasks on the home page). */
+export function InvoiceRow({ invoice: i, showScope, highlight }: { invoice: Invoice; showScope?: boolean; highlight?: boolean }) {
   const d = useData();
   const m = useMutate();
   const forms = useForms();
@@ -93,7 +94,22 @@ export function InvoiceRow({ invoice: i, showScope }: { invoice: Invoice; showSc
       stripe={showScope ? scope?.color : undefined}
       editHint={false}
       onClick={() => forms.open({ kind: "invoice", invoice: i })}
-      title={i.number || i.description || "Faktura"}
+      leading={
+        highlight && (
+          <span className="flex size-8 items-center justify-center rounded-control bg-accent text-on-accent" aria-hidden>
+            <Receipt size={18} />
+          </span>
+        )
+      }
+      title={
+        highlight && (i.number || i.description) ? (
+          <>
+            <span className="font-semibold text-accent-ink">Faktura</span> · {i.number || i.description}
+          </>
+        ) : (
+          i.number || i.description || "Faktura"
+        )
+      }
       meta={
         <>
           {i.status === "planned" && (issueSoon ? <DueBadge date={i.plannedDate} prefix="Wystawić: " /> : <span>wystawić {fmtDate(i.plannedDate)}</span>)}

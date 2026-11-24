@@ -1,4 +1,4 @@
-import { AlertCircle, Briefcase, CalendarDays, HardHat, ListTodo } from "lucide-react";
+import { AlertCircle, Briefcase, CalendarDays, Clock, HardHat, ListTodo } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EmptyState, Section, ShowMore } from "../components/ui";
@@ -49,20 +49,19 @@ export function HomePage() {
   type Entry = { key: string; date: string; node: ReactNode };
   const overdue: Entry[] = [
     ...openTasks.filter((x) => x.dueDate && x.dueDate < t).map((x) => ({ key: x.id, date: x.dueDate!, node: <TaskRow key={x.id} task={x} /> })),
-    ...openWaiting.filter((x) => x.dueDate && x.dueDate < t).map((x) => ({ key: x.id, date: x.dueDate!, node: <WaitingRow key={x.id} item={x} showScope /> })),
-    ...liveInvoices.filter(invoiceOverdue).map((x) => ({ key: x.id, date: x.paymentDue!, node: <InvoiceRow key={x.id} invoice={x} showScope /> })),
+    ...liveInvoices.filter(invoiceOverdue).map((x) => ({ key: x.id, date: x.paymentDue!, node: <InvoiceRow key={x.id} invoice={x} showScope highlight /> })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   // Upcoming 7 days (excluding today)
   const upcoming: Entry[] = [
     ...openTasks.filter((x) => x.dueDate && x.dueDate > t && x.dueDate <= week).map((x) => ({ key: x.id, date: x.dueDate!, node: <TaskRow key={x.id} task={x} /> })),
-    ...openWaiting
-      .filter((x) => x.dueDate && x.dueDate >= t && x.dueDate <= week)
-      .map((x) => ({ key: x.id, date: x.dueDate!, node: <WaitingRow key={x.id} item={x} showScope /> })),
     ...liveInvoices
       .filter((x) => x.status === "planned" && x.plannedDate && x.plannedDate <= addDaysISO(t, 2))
-      .map((x) => ({ key: x.id, date: x.plannedDate!, node: <InvoiceRow key={x.id} invoice={x} showScope /> })),
+      .map((x) => ({ key: x.id, date: x.plannedDate!, node: <InvoiceRow key={x.id} invoice={x} showScope highlight /> })),
   ].sort((a, b) => a.date.localeCompare(b.date));
+
+  // Waiting on others: own section, by deadline (undated last)
+  const waiting = [...openWaiting].sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
 
   const officeOpen = openTasks.filter((x) => x.scopeId === office.id);
   const weekItems = items.filter((i) => i.date > t && i.date <= week).length;
@@ -122,9 +121,23 @@ export function HomePage() {
             ))}
           </Section>
         </div>
-        <Section title="Najbliższe 7 dni">
-          {upcoming.length === 0 ? <EmptyState>Brak terminów w tym tygodniu.</EmptyState> : <ShowMore items={upcoming.map((e) => e.node)} limit={5} />}
-        </Section>
+        <div className="flex flex-col gap-8">
+          <Section title="Najbliższe 7 dni">
+            {upcoming.length === 0 ? <EmptyState>Brak terminów w tym tygodniu.</EmptyState> : <ShowMore items={upcoming.map((e) => e.node)} limit={5} />}
+          </Section>
+
+          {waiting.length > 0 && (
+            <Section
+              title={
+                <span className="flex items-center gap-2">
+                  <Clock size={20} aria-hidden /> Czekam na… ({waiting.length})
+                </span>
+              }
+            >
+              <ShowMore items={waiting.map((w) => <WaitingRow key={w.id} item={w} showScope />)} limit={5} />
+            </Section>
+          )}
+        </div>
       </div>
     </div>
   );
