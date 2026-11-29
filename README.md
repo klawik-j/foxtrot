@@ -61,15 +61,15 @@ Migrations run on API startup. Schema changes: edit `apps/api/src/db/schema.ts`,
 Optional "Sign in with Google" next to email/password ([Google Identity Services](https://developers.google.com/identity/gsi/web) button; the API verifies the ID token with `jose`). Set `GOOGLE_CLIENT_ID` to enable it; without it the button is hidden.
 
 - Google Cloud project `foxtrot`, Google Auth Platform: External, published, scopes `openid email profile` only (no app review needed). Branding: home page `/`, privacy policy `/privacy`, terms `/terms`, no logo.
-- OAuth client (Web application), authorized JavaScript origins: `http://localhost`, `http://localhost:5173`, `http://localhost:3001`, production URL. No redirect URIs or client secret are used.
+- OAuth client (Web application), authorized JavaScript origins: `http://localhost`, `http://localhost:5173`, `http://localhost:3001`, `https://el-vision.pl`; authorized domain `el-vision.pl`. No redirect URIs or client secret are used.
 - Anyone with a verified Google email can sign in; a new account (with the default office scope) is created on first sign-in. A Google email that already belongs to a password account is rejected, not linked.
-- Production: repository variable `GOOGLE_CLIENT_ID` → `scripts/deploy.sh` → `/etc/elvision.env` on the instance. If the CloudFront URL changes, add it to the client's origins and the authorized domains.
+- Production: repository variable `GOOGLE_CLIENT_ID` → `scripts/deploy.sh` → `/etc/elvision.env` on the instance. If the production domain changes, add it to the client's origins and the authorized domains.
 
 ## Deployment (AWS)
 
 ```mermaid
 flowchart LR
-    browser([Browser]) -- HTTPS --> cf[CloudFront]
+    browser([Browser]) -- "HTTPS el-vision.pl" --> r53[Route 53] --> cf[CloudFront]
     cf -- "HTTP :3001<br/>(CloudFront prefix list only)" --> ec2["EC2 t4g.nano<br/>Node.js + PostgreSQL"]
     ec2 --> ebs[("EBS gp3 data volume<br/>daily snapshots (DLM)")]
     ec2 --> s3[("S3 files bucket")]
@@ -83,7 +83,8 @@ flowchart LR
 | Compute | EC2 `t4g.nano` (arm64, AL2023), 1 GiB swap, Elastic IP |
 | Database | PostgreSQL on a separate encrypted gp3 volume (`prevent_destroy`), 7 daily DLM snapshots |
 | Files | private S3 bucket, versioned, noncurrent versions expire after 30 days |
-| Edge | CloudFront default certificate, `PriceClass_100`, `/assets/*` cached, everything else pass-through |
+| Edge | CloudFront on `el-vision.pl` (ACM certificate, us-east-1), `www` and `*.cloudfront.net` 301 to the apex, `PriceClass_100`, `/assets/*` cached, everything else pass-through |
+| Domain | registered at OVH, nameservers delegated to a hand-made Route 53 hosted zone; Terraform manages the certificate and records (see [Domain](#domain)) |
 | Access | no SSH; SSM Session Manager / Run Command; IMDSv2 required |
 | IaC | Terraform in `infra/` (+ `infra/bootstrap/` for CI roles), state in `s3://static-sites-terraform-state-<account>/foxtrot/` |
 
@@ -105,6 +106,17 @@ terraform -chdir=infra output url
 
 Shell on the instance: `aws ssm start-session --target $(terraform -chdir=infra output -raw instance_id)`.
 Logs: `journalctl -u elvision`.
+
+### Domain
+
+`el-vision.pl` is registered at OVH; DNS is served by Route 53 so the apex can alias CloudFront. One-time setup (admin credentials):
+
+```bash
+aws route53 create-hosted-zone --name el-vision.pl --caller-reference "el-vision-$(date +%s)" \
+  --query 'DelegationSet.NameServers' --output text
+```
+
+In the OVH panel (Domains → `el-vision.pl` → DNS servers → Modify DNS servers) replace the OVH servers with the four printed ones and wait until `dig NS el-vision.pl +short` returns them. Terraform finds the zone by name (`domain_name`), validates the certificate and creates the `A`/`AAAA` aliases for the apex and `www`.
 
 ### CI/CD
 
@@ -137,10 +149,12 @@ No long-lived AWS keys; roles are created by [`infra/bootstrap`](infra/bootstrap
 | S3 (photos, releases) | 1–5 GiB × $0.0245 + requests | 0.05–0.15 |
 | CloudFront | always-free tier (1 TB out, 10 M requests) | 0 |
 | Data transfer EC2 → CloudFront | free | 0 |
+| Route 53 hosted zone | 1 zone | 0.50 |
+| ACM certificate | public | 0 |
 | SSM, DLM, IAM | free | 0 |
-| **Total** | | **≈ 8.2–8.3** |
+| **Total** | | **≈ 8.7–8.8** |
 
-Excludes VAT. A 1-year Savings Plan lowers EC2 to ~$2.2. The public IPv4 address is the largest item; a CloudFront VPC origin with a private instance would remove it, at the cost of VPC endpoints for outbound access.
+Excludes VAT and the `el-vision.pl` registration at OVH. A 1-year Savings Plan lowers EC2 to ~$2.2. The public IPv4 address is the largest item; a CloudFront VPC origin with a private instance would remove it, at the cost of VPC endpoints for outbound access.
 
 ## Scripts
 
