@@ -14,8 +14,9 @@ export function isHeic(file: Buffer): boolean {
 
 // Bundled, the worker sits next to index.js in dist/; under tsx it is the TypeScript source.
 const WORKER = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "../heic-worker.ts" : "./heic-worker.js", import.meta.url));
-// The decoder needs about 6 bytes per pixel. 50 MP covers the 48 MP iPhone mode.
-const MAX_MEGAPIXELS = 50;
+// Photos stored as a grid of tiles (all phone cameras) are decoded in flat memory at any size. Anything else is
+// decoded whole at about 6 bytes per pixel, which the production instance can take up to roughly this size.
+const MAX_WHOLE_MEGAPIXELS = 25;
 // CloudFront gives up on the origin after 60 s.
 const TIMEOUT_MS = 45_000;
 
@@ -29,7 +30,7 @@ export type DecodedHeic = {
 
 function run(file: Buffer, maxEdge: number): Promise<DecodedHeic> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...process.execArgv, WORKER, String(maxEdge), String(MAX_MEGAPIXELS)], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [...process.execArgv, WORKER, String(maxEdge), String(MAX_WHOLE_MEGAPIXELS)], { stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
     let stderr = "";
     let timedOut = false;
