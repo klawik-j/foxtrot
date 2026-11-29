@@ -64,6 +64,22 @@ export function UploadButton({
 
 export const isImage = (f: FileRow) => f.mime.startsWith("image/");
 
+/** An image the browser cannot show (e.g. a photo the server could not convert) is replaced by `fallback` instead of a broken picture. */
+function Picture({ fallback, onFail, ...props }: React.ComponentProps<"img"> & { fallback: React.ReactNode; onFail?: () => void }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [props.src]);
+  if (failed) return <>{fallback}</>;
+  return (
+    <img
+      {...props}
+      onError={() => {
+        setFailed(true);
+        onFail?.();
+      }}
+    />
+  );
+}
+
 export function PhotoGrid({ files, small, emptyText }: { files: FileRow[]; small?: boolean; emptyText?: string }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const photos = files.filter(isImage);
@@ -73,7 +89,20 @@ export function PhotoGrid({ files, small, emptyText }: { files: FileRow[]; small
       <div className={clsx("grid gap-2", small ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4")}>
         {photos.map((f, i) => (
           <button key={f.id} type="button" onClick={() => setOpenIdx(i)} aria-label={`Otwórz zdjęcie ${i + 1}${f.caption ? `: ${f.caption}` : ""}`} className="group relative aspect-square overflow-hidden rounded-control bg-surface-3">
-            <img src={fileUrl(f.id, "thumb")} alt="" width={320} height={320} loading="lazy" className="size-full object-cover transition-transform duration-200 group-hover:scale-105" />
+            <Picture
+              src={fileUrl(f.id, "thumb")}
+              alt=""
+              width={320}
+              height={320}
+              loading="lazy"
+              className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+              fallback={
+                <span className="flex size-full flex-col items-center justify-center gap-1 p-2 text-muted">
+                  <FileText size={28} aria-hidden />
+                  <span className="w-full truncate text-center text-xs">{f.name}</span>
+                </span>
+              }
+            />
             {f.role === "annotated" && <span className="absolute left-1.5 top-1.5 rounded-tag bg-accent px-1.5 text-xs font-bold text-on-accent">Oznaczone</span>}
             {(f.role === "before" || f.role === "after") && (
               <span className={clsx("absolute left-1.5 top-1.5 rounded-tag px-1.5 text-xs font-bold text-on-status", f.role === "after" ? "bg-status-closed" : "bg-status-fix")}>{f.role === "after" ? "Po" : "Przed"}</span>
@@ -92,7 +121,9 @@ function PhotoViewer({ files, index, onIndex, onClose }: { files: FileRow[]; ind
   const m = useMutate();
   const [caption, setCaption] = useState(f.caption ?? "");
   const [annotate, setAnnotate] = useState(false);
+  const [noPreview, setNoPreview] = useState(false);
   useEffect(() => setCaption(f.caption ?? ""), [f.id, f.caption]);
+  useEffect(() => setNoPreview(false), [f.id]);
   const d = useData();
   const original = f.parentId ? d.files.find((x) => x.id === f.parentId) : undefined;
 
@@ -120,7 +151,7 @@ function PhotoViewer({ files, index, onIndex, onClose }: { files: FileRow[]; ind
           <a href={fileUrl(f.id, "download")} className={buttonClass({ variant: "ghost" })}>
             <Download size={18} aria-hidden /> Oryginał
           </a>
-          <Button icon={<PenLine size={18} aria-hidden />} onClick={() => setAnnotate(true)}>
+          <Button icon={<PenLine size={18} aria-hidden />} disabled={noPreview} onClick={() => setAnnotate(true)}>
             Oznacz na zdjęciu
           </Button>
         </>
@@ -128,7 +159,15 @@ function PhotoViewer({ files, index, onIndex, onClose }: { files: FileRow[]; ind
     >
       <div className="flex flex-col gap-3">
         <div className="relative flex items-center justify-center overflow-hidden rounded-control bg-fg">
-          <img src={fileUrl(f.id, "preview")} alt={f.caption ?? `Zdjęcie ${index + 1}`} width={f.width ?? undefined} height={f.height ?? undefined} className="h-auto max-h-[60dvh] w-auto object-contain" />
+          <Picture
+            src={fileUrl(f.id, "preview")}
+            alt={f.caption ?? `Zdjęcie ${index + 1}`}
+            width={f.width ?? undefined}
+            height={f.height ?? undefined}
+            className="h-auto max-h-[60dvh] w-auto object-contain"
+            onFail={() => setNoPreview(true)}
+            fallback={<p className="px-12 py-10 text-center text-base text-bg">Nie można wyświetlić podglądu pliku {f.name}. Pobierz oryginał, aby go otworzyć.</p>}
+          />
           {files.length > 1 && (
             <>
               <IconButton label="Poprzednie zdjęcie" className="absolute left-2 bg-scrim text-on-scrim hover:bg-scrim hover:text-on-scrim" onClick={() => onIndex((index - 1 + files.length) % files.length)}>
