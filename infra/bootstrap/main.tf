@@ -199,6 +199,27 @@ data "aws_iam_policy_document" "deploy" {
     actions = [
       "cloudfront:CreateDistribution", "cloudfront:UpdateDistribution", "cloudfront:DeleteDistribution",
       "cloudfront:TagResource", "cloudfront:UntagResource", "cloudfront:CreateInvalidation",
+      "cloudfront:CreateFunction", "cloudfront:UpdateFunction", "cloudfront:PublishFunction",
+      "cloudfront:DeleteFunction", "cloudfront:DescribeFunction",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "Certificates"
+    actions = [
+      "acm:RequestCertificate", "acm:DescribeCertificate", "acm:DeleteCertificate", "acm:ListCertificates",
+      "acm:AddTagsToCertificate", "acm:RemoveTagsFromCertificate", "acm:ListTagsForCertificate",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "Dns"
+    actions = [
+      "route53:ListHostedZones", "route53:ListHostedZonesByName", "route53:GetHostedZone",
+      "route53:ListTagsForResource", "route53:ListResourceRecordSets",
+      "route53:ChangeResourceRecordSets", "route53:GetChange",
     ]
     resources = ["*"]
   }

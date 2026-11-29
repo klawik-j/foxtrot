@@ -1,4 +1,8 @@
 output "url" {
+  value = "https://${var.domain_name}"
+}
+
+output "cloudfront_url" {
   value = "https://${aws_cloudfront_distribution.app.domain_name}"
 }
 

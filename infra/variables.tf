@@ -9,6 +9,12 @@ variable "project_name" {
   default     = "foxtrot"
 }
 
+variable "domain_name" {
+  description = "Canonical hostname. Needs an existing public Route 53 hosted zone of the same name; www.<domain_name> redirects to it."
+  type        = string
+  default     = "el-vision.pl"
+}
+
 variable "instance_type" {
   type    = string
   default = "t4g.nano"

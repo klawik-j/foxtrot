@@ -5,7 +5,7 @@ Applied once by hand with admin credentials. Creates the GitHub Actions IAM role
 | Resource | Purpose |
 |---|---|
 | `foxtrot-gha-plan` | assumed by pull requests (`repo:klawik-j/foxtrot:pull_request`); `ReadOnlyAccess` + state object |
-| `foxtrot-gha-deploy` | assumed by pushes to `master`; manages only the `foxtrot` stack, sends the SSM deploy command |
+| `foxtrot-gha-deploy` | assumed by pushes to `master`; manages only the `foxtrot` stack (incl. ACM certificate and Route 53 records), sends the SSM deploy command |
 | `foxtrot-terraform-state` | read/write `foxtrot/terraform.tfstate` and its lock file |
 
 ```bash
