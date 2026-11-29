@@ -182,7 +182,7 @@ Excludes VAT and the `el-vision.pl` registration at OVH. A 1-year Savings Plan l
 | GET | `/api/data` | full dataset of current user |
 | POST | `/api/:entity` | create |
 | PATCH, DELETE | `/api/:entity/:id` | update / delete |
-| POST | `/api/files` | multipart upload; images get preview + thumb |
+| POST | `/api/files` | multipart upload; images get preview + thumb. iPhone HEIC (HEVC) is decoded by `libheif-js` in a child process (`apps/api/src/heic-worker.ts`), because sharp's prebuilt libvips has no HEVC decoder |
 | GET | `/api/files/:id/thumb\|preview\|original\|download` | |
 | PATCH, DELETE | `/api/files/:id` | |
 | GET | `/api/calendar/:token.ics` | public ICS feed |
@@ -195,7 +195,7 @@ Entities: `scopes, taskLists, tasks, events, visits, defects, defectEvents, wait
 - Scopes: office + construction sites, per-scope color, status (planned / active / completed), archive, trash.
 - Tasks: multiple lists per scope, due dates with warn (≤2 days) / overdue highlighting.
 - Calendar: aggregated month/list view, scope filters, events, visits, task deadlines.
-- Visits: autosaved notes, photos (server-side thumbnails), photo annotation (saved as copy), printable report.
+- Visits: autosaved notes, photos (server-side thumbnails, HEIC included), photo annotation (saved as copy), printable report.
 - Defects: status workflow (to fix → to check → closed), location fields, before/after photos, history linked to visits.
 - Next-visit preparation, waiting-for items, contacts, document revisions.
 - Invoices: planned → issued → paid, overdue detection, monthly recurrence.

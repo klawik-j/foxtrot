@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { fileRoles, fileUpdateInput } from "@el/shared";
 import { db } from "../db/client.js";
 import { files, scopes } from "../db/schema.js";
+import { decodeHeic, isHeic } from "../lib/heic.js";
 import { storage } from "../lib/storage.js";
 
 const publicColumns = {
@@ -29,6 +30,9 @@ const publicColumns = {
 // Keep image processing lean: the production instance has 512 MiB RAM.
 sharp.concurrency(1);
 sharp.cache(false);
+
+const PREVIEW_SIZE = 1600;
+const THUMB_SIZE = 480;
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
@@ -76,15 +80,18 @@ export async function fileRoutes(app: FastifyInstance) {
     let width: number | null = null;
     let height: number | null = null;
 
-    const isImage = mime.startsWith("image/") || /\.(heic|heif)$/i.test(name);
+    const heic = isHeic(buffer);
+    const isImage = heic || mime.startsWith("image/") || /\.(heic|heif)$/i.test(name);
     if (isImage) {
       try {
-        const img = sharp(buffer, { failOn: "none" }).rotate();
+        // sharp cannot decode HEVC, so iPhone photos are decoded separately and arrive here already upright and preview-sized.
+        const decoded = heic ? await decodeHeic(buffer, PREVIEW_SIZE) : null;
+        const img = sharp(decoded?.image ?? buffer, { failOn: "none" }).rotate();
         const meta = await img.metadata();
-        const preview = await img.clone().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer({ resolveWithObject: true });
-        const thumb = await img.clone().resize({ width: 480, height: 480, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
-        width = meta.autoOrient?.width ?? meta.width ?? preview.info.width;
-        height = meta.autoOrient?.height ?? meta.height ?? preview.info.height;
+        const preview = await img.clone().resize({ width: PREVIEW_SIZE, height: PREVIEW_SIZE, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer({ resolveWithObject: true });
+        const thumb = await img.clone().resize({ width: THUMB_SIZE, height: THUMB_SIZE, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
+        width = decoded?.width ?? meta.autoOrient?.width ?? meta.width ?? preview.info.width;
+        height = decoded?.height ?? meta.autoOrient?.height ?? meta.height ?? preview.info.height;
         previewKey = `${prefix}/preview.jpg`;
         thumbKey = `${prefix}/thumb.jpg`;
         await storage.put(previewKey, preview.data, "image/jpeg");
